@@ -5,7 +5,7 @@ import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import rateLimit from 'express-rate-limit'
 import bcrypt from 'bcryptjs'
-import { PrismaClient } from '@prisma/client'
+import { Prisma, PrismaClient } from '@prisma/client'
 import { createHash, randomBytes } from 'node:crypto'
 import { z, ZodError } from 'zod'
 import { resolve } from 'node:path'
@@ -320,43 +320,118 @@ app.get('/api/attempts/:id', ...auth, async (req, res) => {
   } })
 })
 app.put('/api/attempts/:id/responses', ...auth, requireRoles('STUDENT'), async (req, res) => {
-  const parsed = z.object({ responses: z.array(z.object({ questionId: z.string(), value: z.string().max(500), flagged: z.boolean() })).max(100) }).safeParse(req.body)
-  if (!parsed.success) return res.status(400).json({ error: 'Invalid assessment responses.' })
-  const attempt = await prisma.assessmentAttempt.findUnique({ where: { id: req.params.id }, include: { items: true } })
-  if (!attempt || attempt.studentId !== req.user.id) return res.status(404).json({ error: 'Assessment attempt not found.' })
-  if (attempt.status !== 'IN_PROGRESS') return res.status(409).json({ error: 'This assessment has already been submitted.' })
+  const parsed = z.object({
+    responses: z.array(z.object({
+      questionId: z.string(),
+      value: z.string().max(500),
+      flagged: z.boolean(),
+    })).max(100),
+  }).safeParse(req.body)
+
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Invalid assessment responses.' })
+  }
+
+  const attempt = await prisma.assessmentAttempt.findUnique({
+    where: { id: req.params.id },
+    include: { items: true },
+  })
+
+  if (!attempt || attempt.studentId !== req.user.id) {
+    return res.status(404).json({ error: 'Assessment attempt not found.' })
+  }
+
+  if (attempt.status !== 'IN_PROGRESS') {
+    return res.status(409).json({ error: 'This assessment has already been submitted.' })
+  }
+
   const byId = new Map(attempt.items.map((item) => [item.questionId, item]))
   const responseIds = parsed.data.responses.map((response) => response.questionId)
-  const invalid = responseIds.some((id) => !byId.has(id))
-  if (invalid) return res.status(400).json({ error: 'A response references a question outside this attempt.' })
-  if (new Set(responseIds).size !== responseIds.length) return res.status(400).json({ error: 'A question may appear only once in a response batch.' })
-  await prisma.$transaction(parsed.data.responses.map((r) => {
-    const item = byId.get(r.questionId)
-    return prisma.attemptResponse.upsert({
-      where: { attemptQuestionId: item.id },
-      create: { attemptQuestionId: item.id, value: r.value, flagged: r.flagged, isCorrect: false, state: r.value.trim() ? 'PENDING' : 'UNANSWERED' },
-      update: { value: r.value, flagged: r.flagged, state: r.value.trim() ? 'PENDING' : 'UNANSWERED' },
-    })
-  }))
+
+  if (responseIds.some((id) => !byId.has(id))) {
+    return res.status(400).json({ error: 'A response references a question outside this attempt.' })
+  }
+
+  if (new Set(responseIds).size !== responseIds.length) {
+    return res.status(400).json({ error: 'A question may appear only once in a response batch.' })
+  }
+
+  const rows = parsed.data.responses.map((response) => {
+    const item = byId.get(response.questionId)
+
+    return Prisma.sql`(
+      ${`resp-${randomBytes(12).toString('hex')}`},
+      ${item.id},
+      ${response.value},
+      ${response.flagged},
+      false,
+      ${response.value.trim() ? 'PENDING' : 'UNANSWERED'},
+      NOW()
+    )`
+  })
+
+  if (rows.length > 0) {
+    await prisma.$executeRaw(Prisma.sql`
+      INSERT INTO "AttemptResponse"
+        ("id", "attemptQuestionId", "value", "flagged", "isCorrect", "state", "updatedAt")
+      VALUES ${Prisma.join(rows)}
+      ON CONFLICT ("attemptQuestionId")
+      DO UPDATE SET
+        "value" = EXCLUDED."value",
+        "flagged" = EXCLUDED."flagged",
+        "isCorrect" = false,
+        "state" = EXCLUDED."state",
+        "updatedAt" = NOW()
+    `)
+  }
+
   res.json({ saved: parsed.data.responses.length })
 })
 app.post('/api/attempts/:id/submit', ...auth, requireRoles('STUDENT'), async (req, res) => {
   const result = await prisma.$transaction(async (tx) => {
-    const attempt = await tx.assessmentAttempt.findUnique({ where: { id: req.params.id }, include: { items: { include: { response: true } }, blueprint: true } })
-    if (!attempt || attempt.studentId !== req.user.id) throw Object.assign(new Error('Assessment attempt not found.'), { status: 404 })
-    if (attempt.status !== 'IN_PROGRESS') throw Object.assign(new Error('Assessment already submitted.'), { status: 409 })
+    const attempt = await tx.assessmentAttempt.findUnique({
+      where: { id: req.params.id },
+      include: {
+        items: { include: { response: true } },
+        blueprint: true,
+      },
+    })
+
+    if (!attempt || attempt.studentId !== req.user.id) {
+      throw Object.assign(new Error('Assessment attempt not found.'), { status: 404 })
+    }
+
+    if (attempt.status !== 'IN_PROGRESS') {
+      throw Object.assign(new Error('Assessment already submitted.'), { status: 409 })
+    }
+
     const counts = new Map()
-    let correctCount = 0, incorrectCount = 0, unansweredCount = 0
+    const responseRows = []
+
+    let correctCount = 0
+    let incorrectCount = 0
+    let unansweredCount = 0
+
     for (const item of attempt.items) {
       const response = item.response
       const value = response?.value?.trim() ?? ''
-      const countsForSkill = counts.get(item.primarySkillId) ?? { correct: 0, incorrect: 0, unanswered: 0 }
+
+      const countsForSkill = counts.get(item.primarySkillId) ?? {
+        correct: 0,
+        incorrect: 0,
+        unanswered: 0,
+      }
+
       let correct = false
       let state = 'UNANSWERED'
-      if (!value) unansweredCount++
-      else {
-        if (item.type === 'MULTIPLE_CHOICE') correct = Number(value) === Number(item.correctAnswer)
-        else {
+
+      if (!value) {
+        unansweredCount++
+        countsForSkill.unanswered++
+      } else {
+        if (item.type === 'MULTIPLE_CHOICE') {
+          correct = Number(value) === Number(item.correctAnswer)
+        } else {
           correct = isNumericalAnswerCorrect(
             value,
             item.acceptedAnswer ?? Number(item.correctAnswer),
@@ -364,42 +439,146 @@ app.post('/api/attempts/:id/submit', ...auth, requireRoles('STUDENT'), async (re
             item.tolerance ?? 0,
           )
         }
-        if (correct) { correctCount++; countsForSkill.correct++; state = 'CORRECT' }
-        else { incorrectCount++; countsForSkill.incorrect++; state = 'INCORRECT' }
+
+        if (correct) {
+          correctCount++
+          countsForSkill.correct++
+          state = 'CORRECT'
+        } else {
+          incorrectCount++
+          countsForSkill.incorrect++
+          state = 'INCORRECT'
+        }
       }
-      if (!value) countsForSkill.unanswered++
+
       counts.set(item.primarySkillId, countsForSkill)
-      if (response) await tx.attemptResponse.update({ where: { id: response.id }, data: { isCorrect: correct, state } })
-      else await tx.attemptResponse.create({ data: { attemptQuestionId: item.id, value: '', flagged: false, isCorrect: false, state } })
+
+      responseRows.push(Prisma.sql`(
+        ${response?.id ?? `resp-${randomBytes(12).toString('hex')}`},
+        ${item.id},
+        ${response?.value ?? ''},
+        ${response?.flagged ?? false},
+        ${correct},
+        ${state},
+        NOW()
+      )`)
     }
+
+    // Persist all response results using one database statement.
+    if (responseRows.length > 0) {
+      await tx.$executeRaw(Prisma.sql`
+        INSERT INTO "AttemptResponse"
+          ("id", "attemptQuestionId", "value", "flagged", "isCorrect", "state", "updatedAt")
+        VALUES ${Prisma.join(responseRows)}
+        ON CONFLICT ("attemptQuestionId")
+        DO UPDATE SET
+          "isCorrect" = EXCLUDED."isCorrect",
+          "state" = EXCLUDED."state",
+          "updatedAt" = NOW()
+      `)
+    }
+
     const answeredCount = correctCount + incorrectCount
-    const completionRate = attempt.questionCount ? answeredCount / attempt.questionCount * 100 : 0
+    const completionRate = attempt.questionCount
+      ? answeredCount / attempt.questionCount * 100
+      : 0
+
     const valid = isAttemptEligible(answeredCount, attempt.questionCount)
-    const skillIds = [...new Set([...attempt.items.map((i) => i.primarySkillId), ...Object.keys((attempt.blueprint.skillAllocation ?? {}))])]
-    const skills = await tx.skill.findMany({ where: { id: { in: skillIds } }, include: { module: true } })
-    const curriculumOrder = (id) => { const s = skills.find((x) => x.id === id); return s ? s.module.number * 100 + s.order : 999999 }
-    let skillResults = skills.map((skill) => {
-      const c = counts.get(skill.id) ?? { correct: 0, incorrect: 0, unanswered: 0 }
-      const answered = c.correct + c.incorrect
-      return { skillId: skill.id, moduleId: skill.moduleId, skillName: skill.name, curriculumOrder: curriculumOrder(skill.id), correct: c.correct, incorrect: c.incorrect, unanswered: c.unanswered, answered, errorRate: calculateErrorRate(c.incorrect, answered), rank: null }
-    }).sort((a, b) => curriculumOrder(a.skillId) - curriculumOrder(b.skillId))
-    if (valid) {
-      const ranked = mergeSort(skillResults.filter((r) => r.errorRate !== null), (a, b) => (b.errorRate - a.errorRate) || curriculumOrder(a.skillId) - curriculumOrder(b.skillId))
-      let rank = 0, previous = null
-      ranked.forEach((r, index) => { if (previous === null || r.errorRate !== previous) rank = index + 1; r.rank = rank; previous = r.errorRate })
-      const byId = new Map(ranked.map((r) => [r.skillId, r]))
-      skillResults = skillResults.map((r) => byId.get(r.skillId) ?? r)
+
+    const skillIds = [...new Set([
+      ...attempt.items.map((item) => item.primarySkillId),
+      ...Object.keys(attempt.blueprint.skillAllocation ?? {}),
+    ])]
+
+    const skills = await tx.skill.findMany({
+      where: { id: { in: skillIds } },
+      include: { module: true },
+    })
+
+    const curriculumOrder = (id) => {
+      const skill = skills.find((item) => item.id === id)
+      return skill ? skill.module.number * 100 + skill.order : 999999
     }
+
+    let skillResults = skills.map((skill) => {
+      const countsForSkill = counts.get(skill.id) ?? {
+        correct: 0,
+        incorrect: 0,
+        unanswered: 0,
+      }
+
+      const answered = countsForSkill.correct + countsForSkill.incorrect
+
+      return {
+        skillId: skill.id,
+        moduleId: skill.moduleId,
+        skillName: skill.name,
+        curriculumOrder: curriculumOrder(skill.id),
+        correct: countsForSkill.correct,
+        incorrect: countsForSkill.incorrect,
+        unanswered: countsForSkill.unanswered,
+        answered,
+        errorRate: calculateErrorRate(countsForSkill.incorrect, answered),
+        rank: null,
+      }
+    }).sort((a, b) => curriculumOrder(a.skillId) - curriculumOrder(b.skillId))
+
+    if (valid) {
+      const ranked = mergeSort(
+        skillResults.filter((item) => item.errorRate !== null),
+        (a, b) =>
+          (b.errorRate - a.errorRate) ||
+          curriculumOrder(a.skillId) - curriculumOrder(b.skillId),
+      )
+
+      let rank = 0
+      let previous = null
+
+      ranked.forEach((item, index) => {
+        if (previous === null || item.errorRate !== previous) {
+          rank = index + 1
+        }
+
+        item.rank = rank
+        previous = item.errorRate
+      })
+
+      const byId = new Map(ranked.map((item) => [item.skillId, item]))
+
+      skillResults = skillResults.map(
+        (item) => byId.get(item.skillId) ?? item,
+      )
+    }
+
     return tx.assessmentAttempt.update({
       where: { id: attempt.id },
-      data: { status: valid ? 'VALID' : 'INCOMPLETE', correctCount, incorrectCount, unansweredCount, answeredCount, completionRate, overallScore: correctCount / attempt.questionCount * 100, submittedAt: new Date(), skillResults },
-      include: { items: { include: { response: true }, orderBy: { position: 'asc' } } },
+      data: {
+        status: valid ? 'VALID' : 'INCOMPLETE',
+        correctCount,
+        incorrectCount,
+        unansweredCount,
+        answeredCount,
+        completionRate,
+        overallScore: attempt.questionCount
+          ? correctCount / attempt.questionCount * 100
+          : 0,
+        submittedAt: new Date(),
+        skillResults,
+      },
+      include: {
+        items: {
+          include: { response: true },
+          orderBy: { position: 'asc' },
+        },
+      },
     })
+  }, {
+    maxWait: 10000,
+    timeout: 15000,
   })
+
   res.json({ attempt: mapAttempt(result) })
 })
-
-// Student lesson progress is persistent and user-scoped.
 app.get('/api/lesson-progress', ...auth, async (req, res) => {
   const rows = await prisma.lessonProgress.findMany({ where: { userId: req.user.id } })
   res.json({ completedLessonIds: rows.map((row) => row.lessonId) })

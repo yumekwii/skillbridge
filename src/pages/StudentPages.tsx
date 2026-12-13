@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Award, BookMarked, BookOpen, CalendarDays, Check, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, ClipboardCheck, Clock3, Download, FileCheck2, Flag, GraduationCap, IdCard, Library, ListChecks, Play, RotateCcw, Search, ShieldCheck, Sparkles, Target, TrendingUp, Users, X, XCircle } from 'lucide-react'
 import { useApp } from '../context/AppContext'
@@ -173,6 +173,38 @@ export function AssessmentTakePage() {
   const [showQuestionNav, setShowQuestionNav] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [saveState, setSaveState] = useState<'saved' | 'saving' | 'error'>('saved')
+  const latestResponsesRef = useRef<Record<string, StudentResponse>>({})
+const savedResponsesRef = useRef<Record<string, StudentResponse>>({})
+const saveQueueRef = useRef<Promise<void>>(Promise.resolve())
+
+const enqueueResponsesSave = useCallback((
+  snapshot: Record<string, StudentResponse>
+) => {
+  if (!attemptId) return Promise.resolve()
+
+  const task = saveQueueRef.current.catch(() => undefined).then(async () => {
+    const changedResponses = Object.values(snapshot).filter((response) => {
+      const saved = savedResponsesRef.current[response.questionId]
+
+      return !saved ||
+        saved.value !== response.value ||
+        saved.flagged !== response.flagged
+    })
+
+    if (changedResponses.length === 0) return
+
+    await saveResponses(attemptId, changedResponses)
+
+    for (const response of changedResponses) {
+      savedResponsesRef.current[response.questionId] = { ...response }
+    }
+  })
+
+  saveQueueRef.current = task
+  return task
+}, [attemptId, saveResponses])
+
+latestResponsesRef.current = responses
 
   useEffect(() => {
     let cancelled = false
@@ -182,8 +214,19 @@ export function AssessmentTakePage() {
       if (attempt.blueprintId !== assessmentId || attempt.status !== 'in_progress') {
         navigate('/student/assessments', { replace: true }); return
       }
-      setCurrent(attempt)
-      setResponses(attempt.responses ?? {})
+      const initialResponses = attempt.responses ?? {}
+
+savedResponsesRef.current = Object.fromEntries(
+  Object.entries(initialResponses).map(([id, response]) => [
+    id,
+    { ...response },
+  ])
+)
+
+latestResponsesRef.current = initialResponses
+
+setCurrent(attempt)
+setResponses(initialResponses)
     }).catch((error) => {
       if (!cancelled) setLoadError(error instanceof Error ? error.message : 'Unable to load your attempt.')
     })
@@ -191,13 +234,18 @@ export function AssessmentTakePage() {
   }, [attemptId, assessmentId, getAttempt, navigate])
 
   useEffect(() => {
-    if (!current || !attemptId) return
-    const timer = window.setTimeout(() => {
-      setSaveState('saving')
-      void saveResponses(attemptId, Object.values(responses)).then(() => setSaveState('saved')).catch(() => setSaveState('error'))
-    }, 450)
-    return () => window.clearTimeout(timer)
-  }, [responses, current?.id, attemptId, saveResponses])
+  if (!current || !attemptId) return
+
+  const timer = window.setTimeout(() => {
+    setSaveState('saving')
+
+    void enqueueResponsesSave(responses)
+      .then(() => setSaveState('saved'))
+      .catch(() => setSaveState('error'))
+  }, 700)
+
+  return () => window.clearTimeout(timer)
+}, [responses, current?.id, attemptId, enqueueResponsesSave])
 
   if (loadError) return <PageHeader title="Assessment unavailable" description={loadError} />
   if (!blueprint || !current) return <div className="loading-state">Loading your saved assessment…</div>
@@ -220,14 +268,22 @@ export function AssessmentTakePage() {
   const answered = questionList.filter((q) => (responses[q.id]?.value ?? '').trim() !== '').length
   const setQuestion = (i: number) => { setIndex(Math.max(0, Math.min(questionList.length - 1, i))); setShowQuestionNav(false) }
   const nextPage = async () => {
-    if (!attemptId) return
-    setSaveState('saving')
-    try {
-      await saveResponses(attemptId, Object.values(responses))
-      setSaveState('saved')
-      navigate(`/student/assessment/${assessmentId}/review?attempt=${encodeURIComponent(current.id)}`)
-    } catch { setSaveState('error') }
+  if (!attemptId) return
+
+  setSaveState('saving')
+
+  try {
+    await enqueueResponsesSave(latestResponsesRef.current)
+
+    setSaveState('saved')
+
+    navigate(
+      `/student/assessment/${assessmentId}/review?attempt=${encodeURIComponent(current.id)}`
+    )
+  } catch {
+    setSaveState('error')
   }
+}
   return (
     <div className="take-assessment-page">
       <header className="assessment-taking-top">
