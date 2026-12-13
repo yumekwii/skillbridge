@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL_POOLED")
+  directUrl = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TUTOR
+  INSTRUCTOR
+  ADMIN
+}
+enum QuestionType {
+  MULTIPLE_CHOICE
+  NUMERICAL
+}
+enum AssessmentType {
+  MODULE
+  MIDTERM
+  FINAL
+}
+enum AttemptStatus {
+  IN_PROGRESS
+  VALID
+  INCOMPLETE
+}
+enum SessionMode {
+  ONLINE
+  IN_PERSON
+}
+enum TutoringStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id           String   @id
+  name         String
+  email        String   @unique
+  studentNumber String?  @unique
+  passwordHash String
+  role         Role
+  initials     String
+  course       String?
+  yearLevel    String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sessions     AuthSession[]
+  attempts     AssessmentAttempt[]
+  lessonProgress LessonProgress[]
+  tutorAssignments TutorAssignment[] @relation("TutorAssignments")
+  studentAssignments TutorAssignment[] @relation("StudentAssignments")
+  instructorLearners InstructorLearnerAssignment[] @relation("InstructorLearners")
+  studentInstructorAssignments InstructorLearnerAssignment[] @relation("InstructorStudents")
+  tutorSessions TutoringSession[] @relation("TutorSessions")
+  studentSessions TutoringSession[] @relation("StudentSessions")
+  @@index([role, isActive])
+}
+
+model AuthSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([userId, expiresAt])
+}
+
+model MmwModule {
+  id          String   @id
+  number      Int      @unique
+  title       String
+  description String
+  color       String
+  skills      Skill[]
+  lessons     Lesson[]
+  questions   Question[]
+  resources   LearningResource[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@map("mmw_modules")
+}
+
+model Skill {
+  id          String   @id
+  moduleId    String
+  module      MmwModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  name        String
+  description String
+  order       Int
+  questions   Question[]
+  resources   LearningResource[]
+  @@unique([moduleId, order])
+  @@index([moduleId])
+}
+
+model Lesson {
+  id        String   @id
+  moduleId  String
+  module    MmwModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title     String
+  duration  String
+  summary   String
+  progress  LessonProgress[]
+  @@index([moduleId])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt DateTime @default(now())
+  @@unique([userId, lessonId])
+}
+
+model Question {
+  id                   String       @id
+  moduleId             String
+  module               MmwModule    @relation(fields: [moduleId], references: [id], onDelete: Restrict)
+  primarySkillId       String
+  primarySkill         Skill        @relation(fields: [primarySkillId], references: [id], onDelete: Restrict)
+  supportingSkillIds   String[]     @default([])
+  type                 QuestionType
+  prompt               String
+  choices              Json?
+  correctAnswer        String
+  acceptedAnswer       Float?
+  precision            Int?
+  tolerance            Float?
+  explanation          String
+  difficulty           String
+  sourceReference      String
+  verified             Boolean      @default(false)
+  active               Boolean      @default(true)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  @@index([primarySkillId, verified, active])
+  @@index([moduleId])
+}
+
+model AssessmentBlueprint {
+  id              String         @id
+  title           String
+  type            AssessmentType
+  totalItems      Int
+  moduleCoverage  String[]
+  skillAllocation Json
+  instructions    String[]
+  active          Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  attempts        AssessmentAttempt[]
+}
+
+model LearningResource {
+  id          String   @id
+  title       String
+  description String
+  moduleId    String
+  module      MmwModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  skillId     String
+  skill       Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  type        String
+  publisher   String
+  url         String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([moduleId, skillId, active])
+}
+
+model AssessmentAttempt {
+  id              String          @id @default(cuid())
+  studentId       String
+  student         User            @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  blueprintId     String
+  blueprint       AssessmentBlueprint @relation(fields: [blueprintId], references: [id], onDelete: Restrict)
+  assessmentTitle String
+  assessmentType  AssessmentType
+  status          AttemptStatus   @default(IN_PROGRESS)
+  questionCount   Int
+  correctCount    Int             @default(0)
+  incorrectCount  Int             @default(0)
+  unansweredCount Int             @default(0)
+  answeredCount   Int             @default(0)
+  completionRate  Float           @default(0)
+  overallScore    Float           @default(0)
+  skillResults    Json?
+  startedAt       DateTime        @default(now())
+  submittedAt     DateTime?
+  items           AttemptQuestion[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  @@index([studentId, submittedAt])
+  @@index([blueprintId, studentId])
+}
+
+model AttemptQuestion {
+  id              String   @id @default(cuid())
+  attemptId       String
+  attempt         AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId      String
+  position        Int
+  moduleId        String
+  primarySkillId  String
+  promptSnapshot  String
+  choicesSnapshot Json?
+  type            QuestionType
+  correctAnswer   String
+  acceptedAnswer  Float?
+  precision       Int?
+  tolerance       Float?
+  explanation     String
+  response        AttemptResponse?
+  @@unique([attemptId, questionId])
+  @@unique([attemptId, position])
+  @@index([questionId])
+}
+
+model AttemptResponse {
+  id                String   @id @default(cuid())
+  attemptQuestionId String   @unique
+  attemptQuestion   AttemptQuestion @relation(fields: [attemptQuestionId], references: [id], onDelete: Cascade)
+  value             String
+  flagged           Boolean  @default(false)
+  isCorrect         Boolean
+  state             String
+  updatedAt         DateTime @updatedAt
+}
+
+model TutorAssignment {
+  id        String   @id @default(cuid())
+  tutorId   String
+  tutor     User     @relation("TutorAssignments", fields: [tutorId], references: [id], onDelete: Cascade)
+  studentId String
+  student   User     @relation("StudentAssignments", fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  @@unique([tutorId, studentId])
+  @@index([studentId])
+}
+
+model InstructorLearnerAssignment {
+  id           String   @id @default(cuid())
+  instructorId String
+  instructor   User     @relation("InstructorLearners", fields: [instructorId], references: [id], onDelete: Cascade)
+  studentId    String
+  student      User     @relation("InstructorStudents", fields: [studentId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  @@unique([instructorId, studentId])
+  @@index([studentId])
+}
+
+model TutoringSession {
+  id        String   @id
+  studentId String
+  student   User     @relation("StudentSessions", fields: [studentId], references: [id], onDelete: Cascade)
+  tutorId   String
+  tutor     User     @relation("TutorSessions", fields: [tutorId], references: [id], onDelete: Cascade)
+  title     String
+  date      DateTime
+  time      String
+  mode      SessionMode
+  status    TutoringStatus @default(SCHEDULED)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([studentId, date])
+  @@index([tutorId, date])
+}
