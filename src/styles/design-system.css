@@ -468,10 +468,6 @@ input[type=checkbox]:focus-visible, input[type=radio]:focus-visible { outline: 2
 .login-footer { color: var(--sb-faint) !important; font-size: 11px !important; }
 
 /* Loading and state feedback */
-.global-loading-indicator { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 2200 !important; height: 3px !important; background: transparent !important; pointer-events: none; opacity: 0; transition: opacity .12s ease; }
-.global-loading-indicator.is-active { opacity: 1; }
-.global-loading-indicator span { display: block; width: 35%; height: 100%; border-radius: 0 3px 3px 0; background: #A83E55; box-shadow: 0 0 8px rgba(168,62,85,.25); animation: sb-loading 1.15s ease-in-out infinite; }
-@keyframes sb-loading { 0% { transform: translateX(-110%); } 55% { transform: translateX(125%); } 100% { transform: translateX(330%); } }
 .global-api-alert { margin-bottom: 18px; padding: 12px 14px; border: 1px solid #EFCFD0; border-radius: 8px; background: var(--sb-danger-bg); color: #8C303B; font-size: 13px; }
 
 /* Scrollbar stability and keyboard/accessibility behavior */

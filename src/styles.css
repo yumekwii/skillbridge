@@ -7880,37 +7880,6 @@ body {
   background-clip: padding-box;
 }
 
-/* Animated global top progress bar for every API operation. */
-.global-loading-indicator {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 9999;
-  height: 3px;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity .16s ease, visibility .16s ease;
-}
-.global-loading-indicator.is-active {
-  opacity: 1;
-  visibility: visible;
-}
-.global-loading-indicator > span {
-  position: absolute;
-  top: 0;
-  left: -42%;
-  width: 42%;
-  height: 100%;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(90deg, #B84D5C 0%, #750014 52%, #E19BA4 100%);
-  box-shadow: 0 0 12px rgba(117, 0, 20, .45);
-  animation: skillbridge-loading-sweep 1.15s cubic-bezier(.45, 0, .55, 1) infinite;
-}
-@keyframes skillbridge-loading-sweep {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(345%); }
-}
 .button-spinner {
   flex: 0 0 auto;
   margin-left: 4px;
@@ -8441,7 +8410,6 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .global-loading-indicator > span,
   .button-spinner {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;

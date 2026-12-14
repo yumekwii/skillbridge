@@ -44,6 +44,7 @@ const navConfig: Record<Role, { label: string; to: string; icon: typeof LayoutDa
 
 const roleNames: Record<Role, string> = { student: 'Student portal', tutor: 'Peer tutor workspace', instructor: 'Instructor portal', admin: 'Research & admin' }
 
+
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup" aria-label="SkillBridge">
     <span className="brand-symbol" aria-hidden="true">
