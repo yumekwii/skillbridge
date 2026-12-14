@@ -1,0 +1,49 @@
+/* App-wide top progress indicator: fixed to the viewport, not page content. */
+.sb-top-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2147483000;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateZ(0);
+  transition: opacity 140ms ease, visibility 140ms ease;
+}
+
+.sb-top-progress.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.sb-top-progress-track {
+  position: absolute;
+  inset: 0;
+  background: rgba(117, 0, 20, 0.08);
+}
+
+.sb-top-progress-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -34%;
+  width: 34%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #D38A98 0%, #750014 58%, #E8B6BF 100%);
+  box-shadow: 0 0 9px rgba(117, 0, 20, 0.28);
+  animation: sb-top-progress-sweep 1.05s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@keyframes sb-top-progress-sweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(395%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-top-progress-bar {
+    left: 0;
+    width: 62%;
+    animation: none;
+  }
+}

@@ -44,21 +44,6 @@ const navConfig: Record<Role, { label: string; to: string; icon: typeof LayoutDa
 
 const roleNames: Record<Role, string> = { student: 'Student portal', tutor: 'Peer tutor workspace', instructor: 'Instructor portal', admin: 'Research & admin' }
 
-function GlobalLoadingIndicator() {
-  const [active, setActive] = useState(false)
-
-  useEffect(() => {
-    const update = (event: Event) => {
-      const count = (event as CustomEvent<{ activeCount?: number }>).detail?.activeCount ?? 0
-      setActive(count > 0)
-    }
-    window.addEventListener('skillbridge:request-state', update)
-    return () => window.removeEventListener('skillbridge:request-state', update)
-  }, [])
-
-  return <div className={`global-loading-indicator${active ? ' is-active' : ''}`} aria-hidden={!active} role="progressbar" aria-label="Loading SkillBridge"><span /></div>
-}
-
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup" aria-label="SkillBridge">
     <span className="brand-symbol" aria-hidden="true">
@@ -90,11 +75,11 @@ export function AppShell() {
       setProfileOpen(false)
     }
   }, [isAssessmentTaking])
-  if (!user) return <><GlobalLoadingIndicator /><Outlet /></>
+  if (!user) return <Outlet />
   const navItems = navConfig[user.role]
 
   const signOut = async () => { await logout(); navigate('/login', { replace: true }) }
-  return <div className={`app-shell role-${user.role} ${isAssessmentTaking ? 'assessment-mode' : ''}`}><GlobalLoadingIndicator /><a className="skip-link" href="#main-content">Skip to main content</a>
+  return <div className={`app-shell role-${user.role} ${isAssessmentTaking ? 'assessment-mode' : ''}`}><a className="skip-link" href="#main-content">Skip to main content</a>
     {!isAssessmentTaking && mobileOpen && <button aria-label="Close navigation" className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
     {!isAssessmentTaking && <aside id="portal-navigation" className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} aria-label={`${roleNames[user.role]} navigation`}>
       <div className="sidebar-brand"><BrandMark /><button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={19} /></button></div>
