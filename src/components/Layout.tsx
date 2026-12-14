@@ -44,6 +44,21 @@ const navConfig: Record<Role, { label: string; to: string; icon: typeof LayoutDa
 
 const roleNames: Record<Role, string> = { student: 'Student portal', tutor: 'Peer tutor workspace', instructor: 'Instructor portal', admin: 'Research & admin' }
 
+function GlobalLoadingIndicator() {
+  const [active, setActive] = useState(false)
+
+  useEffect(() => {
+    const update = (event: Event) => {
+      const count = (event as CustomEvent<{ activeCount?: number }>).detail?.activeCount ?? 0
+      setActive(count > 0)
+    }
+    window.addEventListener('skillbridge:request-state', update)
+    return () => window.removeEventListener('skillbridge:request-state', update)
+  }, [])
+
+  return <div className={`global-loading-indicator${active ? ' is-active' : ''}`} aria-hidden={!active} role="progressbar" aria-label="Loading SkillBridge"><span /></div>
+}
+
 export function BrandMark({ compact = false }: { compact?: boolean }) {
   return <div className="brand-lockup" aria-label="SkillBridge">
     <span className="brand-symbol" aria-hidden="true">
@@ -67,29 +82,33 @@ export function AppShell() {
   const [profileOpen, setProfileOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
-  if (!user) return <Outlet />
-  const navItems = navConfig[user.role]
-  const isAssessmentTaking = user.role === 'student' && /^\/student\/assessment\/[^/]+\/take\/?$/.test(location.pathname)
+  const isStudentAssessmentRoute = Boolean(user?.role === 'student' && /^\/student\/assessment\//.test(location.pathname))
+  const isAssessmentTaking = Boolean(user?.role === 'student' && /^\/student\/assessment\/[^/]+\/take\/?$/.test(location.pathname))
   useEffect(() => {
     if (isAssessmentTaking) {
       setMobileOpen(false)
       setProfileOpen(false)
     }
   }, [isAssessmentTaking])
+  if (!user) return <><GlobalLoadingIndicator /><Outlet /></>
+  const navItems = navConfig[user.role]
 
   const signOut = async () => { await logout(); navigate('/login', { replace: true }) }
-  return <div className={`app-shell role-${user.role} ${isAssessmentTaking ? 'assessment-mode' : ''}`}><a className="skip-link" href="#main-content">Skip to main content</a>
+  return <div className={`app-shell role-${user.role} ${isAssessmentTaking ? 'assessment-mode' : ''}`}><GlobalLoadingIndicator /><a className="skip-link" href="#main-content">Skip to main content</a>
     {!isAssessmentTaking && mobileOpen && <button aria-label="Close navigation" className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
     {!isAssessmentTaking && <aside id="portal-navigation" className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`} aria-label={`${roleNames[user.role]} navigation`}>
       <div className="sidebar-brand"><BrandMark /><button className="mobile-close" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X size={19} /></button></div>
       {(user.role === 'student' || user.role === 'admin') && <div className="role-switcher"><div className="role-avatar">{user.initials}</div><div className="role-copy"><strong>{roleNames[user.role]}</strong></div></div>}
       <nav className="side-nav" aria-label="Main navigation">
-        {navItems.map((item) => <div key={item.to}><NavLink to={item.to} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive || (item.to !== `/${user.role}/dashboard` && location.pathname.startsWith(item.to)) ? 'active' : ''}`}><item.icon size={18} strokeWidth={1.8} /><span>{item.label}</span></NavLink></div>)}
+        {navItems.map((item, index) => <div className="nav-item-wrap" key={item.to}>
+          {item.group && <div className={`nav-group${index === 0 ? ' first' : ''}`}>{item.group}</div>}
+          <NavLink to={item.to} onClick={() => setMobileOpen(false)} className={({ isActive }) => `nav-link ${isActive || (item.to !== `/${user.role}/dashboard` && location.pathname.startsWith(item.to)) ? 'active' : ''}`}><item.icon size={18} strokeWidth={1.8} /><span>{item.label}</span></NavLink>
+        </div>)}
       </nav>
       <div className="sidebar-bottom"><button className="side-logout" onClick={signOut}><LogOut size={17} /> Sign out</button></div>
     </aside>}
     <main className={`main-column ${isAssessmentTaking ? 'assessment-main-column' : ''}`}>
-      {!isAssessmentTaking && <header className="topbar account-bar" aria-label="Account controls"><div className="topbar-left"><button className="mobile-menu" aria-label="Open navigation" aria-controls="portal-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}><Menu size={20} /></button></div><div className="topbar-right"><div className="profile-wrap"><button className="profile-button account-profile-button" aria-label="Open account menu" aria-haspopup="menu" aria-controls="profile-menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((v) => !v)}>
+      {!isStudentAssessmentRoute && <header className="topbar account-bar" aria-label="Account controls"><div className="topbar-left"><button className="mobile-menu" aria-label="Open navigation" aria-controls="portal-navigation" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}><Menu size={20} /></button></div><div className="topbar-right"><div className="profile-wrap"><button className="profile-button account-profile-button" aria-label="Open account menu" aria-haspopup="menu" aria-controls="profile-menu" aria-expanded={profileOpen} onClick={() => setProfileOpen((v) => !v)}>
           <span className="profile-avatar account-profile-avatar" aria-hidden="true">{user.initials}</span>
           <span className="account-identity-copy">
             <strong className="account-identity-name">{user.name || 'SkillBridge user'}</strong>

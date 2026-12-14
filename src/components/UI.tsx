@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react'
-import { ArrowUpRight, BookOpen, CheckCircle2, CircleHelp, FileText, type LucideIcon } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, CheckCircle2, ChevronLeft, CircleHelp, FileText, LoaderCircle, type LucideIcon } from 'lucide-react'
 
-export function PageHeader({ eyebrow, title, description, action }: { eyebrow?: string; title: string; description?: string; action?: ReactNode }) {
-  return <div className="page-header"><div className="page-heading">{eyebrow && <div className="eyebrow"><span className="eyebrow-marker" />{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className="page-header-action">{action}</div>}</div>
+export function PageHeader({ eyebrow, title, description, action, className = '', floatingAction = false }: { eyebrow?: string; title: string; description?: string; action?: ReactNode; className?: string; floatingAction?: boolean }) {
+  return <div className={`page-header ${className} ${floatingAction ? 'has-floating-action' : ''}`.trim()}><div className="page-heading">{eyebrow && <div className="eyebrow"><span className="eyebrow-marker" />{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className={`page-header-action${floatingAction ? ' page-header-action-floating' : ''}`}>{action}</div>}</div>
+}
+
+export function BackLink({ to, label }: { to: string; label: string }) {
+  return <div className="page-back-row"><Link className="page-back-link" to={to}><ChevronLeft size={16} aria-hidden="true" /><span>{label}</span></Link></div>
 }
 
 export function SectionHeading({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
@@ -27,8 +32,8 @@ export function ProgressBar({ value, tone = 'forest', height = 'small', label = 
   return <div className={`progress-track ${height}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(safeValue)} aria-label={label}><span className={`progress-fill ${tone}`} style={{ width: `${safeValue}%` }} /></div>
 }
 
-export function Button({ children, onClick, variant = 'primary', type = 'button', disabled = false, className = '' }: { children: ReactNode; onClick?: () => void; variant?: 'primary' | 'secondary' | 'quiet' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean; className?: string }) {
-  return <button type={type} onClick={onClick} disabled={disabled} className={`btn ${variant} ${className}`}>{children}</button>
+export function Button({ children, onClick, variant = 'primary', type = 'button', disabled = false, loading = false, className = '' }: { children: ReactNode; onClick?: () => void; variant?: 'primary' | 'secondary' | 'quiet' | 'danger'; type?: 'button' | 'submit'; disabled?: boolean; loading?: boolean; className?: string }) {
+  return <button type={type} onClick={onClick} disabled={disabled || loading} aria-busy={loading || undefined} className={`btn ${variant} ${loading ? 'is-loading' : ''} ${className}`.trim()}>{children}{loading && <LoaderCircle size={16} className="button-spinner" aria-hidden="true" />}</button>
 }
 
 export function EmptyState({ title, description, icon: Icon = CircleHelp, action }: { title: string; description: string; icon?: LucideIcon; action?: ReactNode }) {

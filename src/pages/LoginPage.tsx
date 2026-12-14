@@ -262,7 +262,7 @@ export function LoginPage() {
               <div className="login-input-wrap"><LockKeyhole size={17} aria-hidden="true" /><input id="register-confirm-password" name="confirm-password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" placeholder="Re-enter your password" value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value); setError('') }} required minLength={8} maxLength={128} /></div>
             </div>
             <p className="login-password-hint">Use at least 8 characters. Your account will be registered as a Student.</p>
-            <button className="login-submit" type="submit" disabled={isSubmitting}><span>{isSubmitting ? 'Creating account…' : 'Create account'}</span><ArrowRight size={17} /></button>
+            <button className="login-submit" type="submit" disabled={isSubmitting} aria-busy={isSubmitting}><span>{isSubmitting ? 'Creating account…' : 'Create account'}</span>{isSubmitting ? <LoaderCircle size={18} className="auth-spinner" /> : <ArrowRight size={17} />}</button>
           </form>}
 
           <div className="login-mode-switch">

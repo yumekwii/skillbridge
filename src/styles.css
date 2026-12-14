@@ -7843,3 +7843,1107 @@ table td { color: #333333 !important; }
   .side-nav { padding-top: 12px !important; }
   .page-content { padding-top: 22px !important; }
 }
+
+/* ==========================================================
+   SkillBridge UI refinement — loading, spacing, dashboards,
+   assessment question map, resources and admin actions.
+   ========================================================== */
+
+/* Reserve scrollbar space from the start so content does not jump
+   horizontally when a page becomes taller and starts scrolling. */
+html {
+  scrollbar-gutter: stable;
+}
+body {
+  overflow-y: auto;
+}
+html,
+body {
+  min-width: 320px;
+}
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #C8BFC0;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #9F8E91;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Animated global top progress bar for every API operation. */
+.global-loading-indicator {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9999;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .16s ease, visibility .16s ease;
+}
+.global-loading-indicator.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+.global-loading-indicator > span {
+  position: absolute;
+  top: 0;
+  left: -42%;
+  width: 42%;
+  height: 100%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #B84D5C 0%, #750014 52%, #E19BA4 100%);
+  box-shadow: 0 0 12px rgba(117, 0, 20, .45);
+  animation: skillbridge-loading-sweep 1.15s cubic-bezier(.45, 0, .55, 1) infinite;
+}
+@keyframes skillbridge-loading-sweep {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(345%); }
+}
+.button-spinner {
+  flex: 0 0 auto;
+  margin-left: 4px;
+  animation: skillbridge-button-spin .85s linear infinite;
+}
+@keyframes skillbridge-button-spin {
+  to { transform: rotate(360deg); }
+}
+.btn.is-loading {
+  cursor: progress;
+}
+
+/* Richer dashboard headers for Tutor, Instructor and Research Admin. */
+.dashboard-page-header {
+  position: relative;
+  display: flex !important;
+  align-items: center !important;
+  min-height: 164px;
+  padding: 28px 32px !important;
+  margin-bottom: 23px !important;
+  overflow: hidden;
+  border: 1px solid rgba(117, 0, 20, .12);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 88% 15%, rgba(255,255,255,.16), transparent 25%),
+    radial-gradient(circle at 78% 115%, rgba(219,142,151,.22), transparent 30%),
+    linear-gradient(118deg, #211719 0%, #57000F 50%, #830F25 100%);
+  box-shadow: 0 14px 34px rgba(55, 8, 17, .12);
+}
+.dashboard-page-header::after {
+  content: '';
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  right: 8%;
+  top: -154px;
+  border: 1px solid rgba(255,255,255,.15);
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px rgba(255,255,255,.035), 0 0 0 54px rgba(255,255,255,.025);
+  pointer-events: none;
+}
+.dashboard-page-header .page-heading {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+}
+.dashboard-page-header .eyebrow {
+  color: rgba(255,255,255,.72) !important;
+}
+.dashboard-page-header .eyebrow-marker {
+  background: #E8A6AE !important;
+}
+.dashboard-page-header .page-heading h1 {
+  margin: 8px 0 9px !important;
+  color: #FFFFFF !important;
+  font-size: clamp(27px, 3vw, 39px) !important;
+  font-weight: 760 !important;
+  letter-spacing: -.9px !important;
+}
+.dashboard-page-header .page-heading p {
+  max-width: 680px;
+  margin: 0 !important;
+  color: rgba(255,255,255,.78) !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+}
+.dashboard-page-header .page-header-action:not(.page-header-action-floating) {
+  position: relative;
+  z-index: 1;
+}
+.dashboard-page-header .page-header-action:not(.page-header-action-floating) .btn.primary {
+  background: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+  color: #750014 !important;
+  box-shadow: 0 7px 17px rgba(0,0,0,.16);
+}
+.dashboard-page-header .page-header-action:not(.page-header-action-floating) .btn.primary:hover {
+  background: #F8ECEE !important;
+}
+
+/* Admin page-level create/add/benchmark controls float at upper right,
+   separate from the profile control in the top navigation bar. */
+.page-header-action-floating {
+  position: fixed;
+  top: 84px;
+  right: clamp(18px, 2.6vw, 42px);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  padding: 5px;
+  border: 1px solid rgba(117,0,20,.12);
+  border-radius: 13px;
+  background: rgba(255,255,255,.94);
+  box-shadow: 0 8px 24px rgba(36,18,20,.12);
+  backdrop-filter: blur(12px);
+}
+.page-header-action-floating .btn,
+.page-header-action-floating > a {
+  min-height: 40px;
+  white-space: nowrap;
+}
+.role-admin .page-content > .page-header.has-floating-action {
+  min-height: 75px;
+  padding-right: 390px !important;
+}
+
+/* Make dashboard metric cards feel like a cohesive information panel. */
+.role-student .student-stats .stat-tile,
+.role-tutor .page-content > .stat-grid .stat-tile,
+.role-instructor .page-content > .stat-grid .stat-tile,
+.role-admin .page-content > .stat-grid .stat-tile {
+  position: relative;
+  min-height: 126px;
+  padding: 19px 20px 18px;
+  border: 1px solid #E7DEDF;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #FFFFFF 0%, #FFFCFC 100%);
+  box-shadow: 0 6px 18px rgba(35,18,20,.045);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.role-student .student-stats .stat-tile:hover,
+.role-tutor .page-content > .stat-grid .stat-tile:hover,
+.role-instructor .page-content > .stat-grid .stat-tile:hover,
+.role-admin .page-content > .stat-grid .stat-tile:hover {
+  transform: translateY(-2px);
+  border-color: #D7BFC3;
+  box-shadow: 0 11px 24px rgba(35,18,20,.08);
+}
+.role-student .student-stats .stat-value,
+.role-tutor .page-content > .stat-grid .stat-value,
+.role-instructor .page-content > .stat-grid .stat-value,
+.role-admin .page-content > .stat-grid .stat-value {
+  margin-top: 12px !important;
+  font-size: 30px !important;
+  line-height: 1.05;
+  letter-spacing: -.8px;
+}
+.role-student .student-stats .stat-icon,
+.role-tutor .page-content > .stat-grid .stat-icon,
+.role-instructor .page-content > .stat-grid .stat-icon,
+.role-admin .page-content > .stat-grid .stat-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #EADADD;
+  border-radius: 11px;
+  background: #FBF1F2;
+  color: #750014;
+}
+.role-student .student-stats .stat-meta,
+.role-tutor .page-content > .stat-grid .stat-meta,
+.role-instructor .page-content > .stat-grid .stat-meta,
+.role-admin .page-content > .stat-grid .stat-meta {
+  align-items: center;
+}
+.role-tutor .workspace-grid,
+.role-instructor .workspace-grid,
+.role-admin .admin-dashboard-grid {
+  gap: 20px !important;
+}
+.role-tutor .workspace-grid > div > .panel,
+.role-instructor .workspace-grid > .panel,
+.role-instructor .instructor-side > .panel,
+.role-admin .admin-dashboard-grid .panel {
+  border-radius: 16px;
+  border-color: #E7DEDF;
+  box-shadow: 0 7px 22px rgba(35,18,20,.045);
+}
+.role-admin .admin-dashboard-grid .panel {
+  padding: 22px;
+}
+.role-tutor .upcoming-session,
+.role-instructor .cohort-student-row,
+.role-admin .admin-workflow a {
+  transition: background .16s ease, transform .16s ease;
+}
+.role-tutor .upcoming-session:hover,
+.role-instructor .cohort-student-row:hover,
+.role-admin .admin-workflow a:hover {
+  background: #FFFAFA;
+}
+
+/* Student dashboard hero retains its module identity and is more visual. */
+.role-student .student-welcome-strip {
+  border-radius: 18px !important;
+  border: 1px solid rgba(117,0,20,.2) !important;
+  background:
+    radial-gradient(circle at 91% 18%, rgba(255,255,255,.13), transparent 24%),
+    radial-gradient(circle at 84% 115%, rgba(214,123,136,.22), transparent 34%),
+    linear-gradient(118deg, #211719 0%, #57000F 52%, #830F25 100%) !important;
+  box-shadow: 0 14px 34px rgba(55,8,17,.12);
+}
+.role-student .student-welcome-strip::after {
+  content: '';
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  right: 7%;
+  top: -146px;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 50%;
+  box-shadow: 0 0 0 28px rgba(255,255,255,.035), 0 0 0 58px rgba(255,255,255,.02);
+  pointer-events: none;
+}
+.role-student .welcome-copy h2 {
+  color: #FFFFFF !important;
+}
+.role-student .welcome-copy p {
+  color: rgba(255,255,255,.78) !important;
+}
+.role-student .welcome-copy h2 em,
+.role-student .welcome-kicker {
+  color: #E7A1AA !important;
+}
+.role-student .welcome-link {
+  color: #FFFFFF !important;
+  border-color: rgba(255,255,255,.3);
+}
+
+/* Assessment map becomes a vertical stack. Answered items turn green. */
+.question-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+}
+.question-map-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 1px solid #E7E1E2;
+  border-radius: 10px;
+  background: #FFFFFF;
+  color: #363033;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.question-map-item:hover {
+  border-color: #CDAEB3;
+  background: #FFFAFA;
+  transform: translateX(2px);
+}
+.question-map-item.current {
+  border-color: #750014;
+  box-shadow: 0 0 0 2px rgba(117,0,20,.10);
+}
+.question-map-item.answered {
+  border-color: #9CCDA7;
+  background: #EDF8F0;
+  color: #245C32;
+}
+.question-map-item.answered:hover {
+  border-color: #69AA79;
+  background: #E3F4E7;
+}
+.question-map-index {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #F2EEEE;
+  color: #766B6E;
+  font-size: 10px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.question-map-item.answered .question-map-index {
+  background: #D5EEDB;
+  color: #245C32;
+}
+.question-map-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.question-map-copy strong {
+  font-size: 11px;
+  font-weight: 700;
+}
+.question-map-copy small {
+  color: #8A8083;
+  font-size: 9px;
+  line-height: 1.3;
+}
+.question-map-item.answered .question-map-copy small {
+  color: #39734A;
+}
+.question-map-status {
+  display: grid;
+  place-items: center;
+  flex: 0 0 25px;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  color: #A39A9C;
+  font-size: 12px;
+  font-weight: 700;
+}
+.question-map-status.is-answered {
+  background: #CBE9D2;
+  color: #1C6B32;
+}
+.question-side .panel {
+  min-width: 0;
+}
+.question-side .question-map-list + .btn.full-width {
+  margin-top: 16px !important;
+}
+.mobile-question-overlay .question-map-list {
+  max-height: min(62vh, 580px);
+  overflow-y: auto;
+  padding: 2px 5px 4px 1px;
+  overscroll-behavior: contain;
+}
+
+/* Submission confirmation: balanced vertical rhythm and centered actions. */
+.confirm-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.confirm-modal .modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center !important;
+  flex-wrap: wrap;
+  gap: 14px !important;
+  width: 100%;
+  margin-top: 22px !important;
+  padding-top: 20px !important;
+  border-top: 1px solid #EEE5E6;
+}
+.confirm-modal .modal-actions .btn {
+  min-width: 158px;
+  justify-content: center;
+}
+
+/* Learning resource toolbar: shorter search, left-aligned week selector,
+   width follows its longest displayed option, and a 16px content gap. */
+.resource-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px !important;
+  margin-bottom: 14px !important;
+}
+.resource-toolbar .search-field {
+  flex: 1 1 260px;
+  width: min(100%, 390px);
+  max-width: 390px;
+  min-width: 190px;
+}
+.resource-toolbar select {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 176px;
+  max-width: min(320px, 38vw);
+  text-align: left;
+  text-align-last: left;
+  justify-self: start;
+}
+.resource-results-count {
+  margin: 0 0 16px 2px !important;
+  text-align: left;
+}
+.resources-grid {
+  gap: 16px !important;
+}
+.resource-card {
+  border-radius: 13px;
+  border-color: #E8E1E2;
+  box-shadow: 0 6px 17px rgba(35,18,20,.035);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.resource-card:hover {
+  transform: translateY(-3px);
+  border-color: #D6BFC3;
+  box-shadow: 0 12px 25px rgba(35,18,20,.08);
+}
+.resource-card-cover {
+  min-height: 112px;
+}
+.resource-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.resource-card-body h3,
+.resource-card-body p {
+  margin: 0 !important;
+}
+.resource-card-foot {
+  margin-top: auto;
+}
+
+/* Profile actions retain both icon and label. */
+.profile-menu-actions button {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+.profile-menu-actions button svg {
+  display: block !important;
+  flex: 0 0 auto;
+  color: #750014;
+}
+.nav-link {
+  gap: 12px !important;
+}
+.nav-link > svg {
+  display: block !important;
+  flex: 0 0 18px;
+}
+.side-logout {
+  gap: 9px !important;
+}
+.side-logout > svg {
+  display: block !important;
+}
+.module-card-glyph {
+  display: block !important;
+  opacity: .58;
+}
+.module-card-arrow {
+  display: grid !important;
+}
+.stat-icon,
+.activity-icon,
+.resource-type-icon,
+.empty-icon,
+.empty-inline-icon,
+.note-icon,
+.admin-resource-icon {
+  display: grid;
+}
+
+@media (max-width: 900px) {
+  .role-admin .page-content > .page-header.has-floating-action {
+    padding-right: 360px !important;
+  }
+  .dashboard-page-header {
+    min-height: 148px;
+    padding: 24px 25px !important;
+  }
+  .resource-toolbar .search-field {
+    max-width: 350px;
+  }
+}
+@media (max-width: 760px) {
+  .page-header-action-floating {
+    position: static;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .page-header-action-floating .btn,
+  .page-header-action-floating > a {
+    width: 100%;
+    justify-content: center;
+  }
+  .role-admin .page-content > .page-header.has-floating-action {
+    min-height: 0;
+    padding-right: 0 !important;
+  }
+  .dashboard-page-header {
+    min-height: 0;
+    align-items: flex-start !important;
+    flex-direction: column;
+    gap: 18px !important;
+    padding: 23px 20px !important;
+    margin-top: 0 !important;
+  }
+  .dashboard-page-header .page-heading h1 {
+    font-size: 27px !important;
+  }
+  .dashboard-page-header .page-heading p {
+    font-size: 12px !important;
+  }
+  .dashboard-page-header .page-header-action:not(.page-header-action-floating) {
+    width: 100%;
+  }
+  .dashboard-page-header .page-header-action:not(.page-header-action-floating) .btn {
+    width: 100%;
+    justify-content: center;
+  }
+  .role-student .student-welcome-strip::after,
+  .dashboard-page-header::after {
+    right: -110px;
+  }
+  .resource-toolbar {
+    align-items: stretch;
+    gap: 10px !important;
+  }
+  .resource-toolbar .search-field {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: none;
+  }
+  .resource-toolbar select {
+    flex: 1 1 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+  }
+  .confirm-modal .modal-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 10px !important;
+  }
+  .confirm-modal .modal-actions .btn {
+    width: 100%;
+  }
+  .question-map-item {
+    min-height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .global-loading-indicator > span,
+  .button-spinner {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .dashboard-page-header,
+  .stat-tile,
+  .resource-card,
+  .question-map-item {
+    transition-duration: .01ms !important;
+  }
+}
+
+/* ==========================================================
+   Requested role refinements — student, tutor, instructor,
+   and research admin
+   ========================================================== */
+
+/* Back navigation sits above the page title instead of beside its caption. */
+.page-back-row {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin: 0 0 12px;
+}
+.page-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  color: #750014;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: color .16s ease, transform .16s ease;
+}
+.page-back-link:hover { color: #B84D5C; transform: translateX(-2px); }
+.page-back-link svg { flex: 0 0 auto; }
+
+/* Student welcome content uses explicit high-contrast colors and stays above artwork. */
+.role-student .student-welcome-strip .welcome-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 720px;
+}
+.role-student .student-welcome-strip .welcome-kicker {
+  color: #F2B8C1 !important;
+  opacity: 1 !important;
+}
+.role-student .student-welcome-strip .welcome-copy h2,
+.role-student .student-welcome-strip .welcome-copy h2 em {
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.18);
+}
+.role-student .student-welcome-strip .welcome-copy p {
+  color: rgba(255,255,255,.9) !important;
+  opacity: 1 !important;
+}
+.role-student .student-welcome-strip .welcome-link {
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+  position: relative;
+  z-index: 2;
+}
+
+/* Assessment taking uses a fixed desktop viewport. Only the question map
+   scrolls internally when it has more questions than the available height. */
+@media (min-width: 901px) and (min-height: 680px) {
+  .app-shell.assessment-mode,
+  .app-shell.assessment-mode .assessment-main-column {
+    height: 100dvh;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell.assessment-mode .assessment-page-content {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    padding: 14px clamp(18px, 2.5vw, 42px) 16px !important;
+    overflow: hidden;
+  }
+  .app-shell.assessment-mode .take-assessment-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+    overflow: hidden;
+  }
+  .app-shell.assessment-mode .assessment-taking-top {
+    flex: 0 0 auto;
+    min-height: 66px;
+    padding-bottom: 11px;
+  }
+  .app-shell.assessment-mode .take-layout {
+    display: grid;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(330px, 36%);
+    gap: clamp(16px, 2vw, 28px);
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .app-shell.assessment-mode .question-main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+  }
+  .app-shell.assessment-mode .question-meta-row,
+  .app-shell.assessment-mode .question-topic,
+  .app-shell.assessment-mode .question-nav-bottom {
+    flex: 0 0 auto;
+  }
+  .app-shell.assessment-mode .question-meta-row { margin-bottom: 8px; }
+  .app-shell.assessment-mode .question-topic { margin-bottom: 8px; }
+  .app-shell.assessment-mode .question-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    padding: clamp(16px, 2vw, 28px);
+  }
+  .app-shell.assessment-mode .question-card h2 {
+    margin: 10px 0 13px;
+    font-size: clamp(19px, 1.65vw, 25px);
+    line-height: 1.32;
+  }
+  .app-shell.assessment-mode .answer-options { gap: 7px; }
+  .app-shell.assessment-mode .answer-option { min-height: 42px; padding: 9px 11px; }
+  .app-shell.assessment-mode .question-nav-bottom { padding: 10px 1px 0; }
+  .app-shell.assessment-mode .question-side {
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    position: static;
+    overflow: hidden;
+  }
+  .app-shell.assessment-mode .question-side > .panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+    padding: clamp(13px, 1.4vw, 20px);
+  }
+  .app-shell.assessment-mode .question-side .panel-top { flex: 0 0 auto; }
+  .question-map-progress {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0 0 13px;
+    padding: 0 0 13px;
+    border-bottom: 1px solid #EEE5E6;
+  }
+  .question-map-progress-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .question-map-progress-head > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .question-map-progress-head > div > strong { color: #191919; font-size: 13px; }
+  .question-map-progress-head > div > strong span { color: #777; font-size: 11px; font-weight: 500; }
+  .question-map-progress .progress-track { height: 8px; }
+  .app-shell.assessment-mode .question-side .question-map-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 5px 4px 1px;
+  }
+  .app-shell.assessment-mode .question-side .question-map-item { min-height: 43px; }
+  .app-shell.assessment-mode .question-side .question-map-list + .btn.full-width {
+    flex: 0 0 auto;
+    margin-top: 10px !important;
+  }
+}
+@media (max-height: 679px) and (min-width: 901px) {
+  .app-shell.assessment-mode .assessment-page-content { overflow-y: auto; }
+  .app-shell.assessment-mode .take-assessment-page { min-height: 0; }
+}
+@media (max-width: 900px) {
+  .app-shell.assessment-mode .assessment-page-content { overflow: visible; }
+  .app-shell.assessment-mode .take-assessment-page { overflow: visible; }
+  .app-shell.assessment-mode .question-map-progress { margin-bottom: 12px; }
+}
+
+/* Tutor sessions action floats below the account card, aligned to the same edge. */
+.role-tutor .tutor-sessions-header .page-heading { padding-right: 230px; }
+.role-tutor .tutor-sessions-header .page-header-action-floating { top: 116px; }
+.tutor-session-create-panel { margin: 0 0 18px; }
+.session-view-button {
+  border: 0;
+  background: transparent;
+  padding: 7px 0 7px 7px;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+.session-detail-dialog { width: min(100%, 650px); }
+.session-detail-dialog .session-detail-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 18px; border: 1px solid #EEE5E6; border-radius: 12px; background: #FFFAFA; }
+.session-detail-dialog .session-detail-fields div { gap: 6px; }
+.session-detail-dialog .session-detail-fields small { color: #817879 !important; font-size: 11px !important; }
+.session-detail-dialog .session-detail-fields strong { color: #282225 !important; font-size: 13px !important; overflow-wrap: anywhere; }
+.session-detail-dialog .info-note { margin-top: 14px; }
+.sample-report-banner { min-width: 0; flex-wrap: wrap; }
+.sample-report-banner .status-pill {
+  flex: 0 0 auto;
+  max-width: 100%;
+  white-space: nowrap;
+  line-height: 1.25;
+  padding: 7px 10px;
+}
+.sample-report-banner > div { min-width: 0; }
+
+/* Instructor dashboard stays within the available desktop viewport. */
+@media (min-width: 1100px) and (min-height: 720px) {
+  .app-shell.role-instructor:has(.instructor-dashboard-page) .main-column {
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell.role-instructor:has(.instructor-dashboard-page) .page-content {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 72px);
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 17px !important;
+    padding-bottom: 16px !important;
+  }
+  .instructor-dashboard-page {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    gap: 13px;
+  }
+  .instructor-dashboard-page .dashboard-page-header {
+    flex: 0 0 auto;
+    min-height: 118px;
+    margin-bottom: 0;
+    padding: 18px 25px !important;
+  }
+  .instructor-dashboard-page > .stat-grid {
+    flex: 0 0 auto;
+    margin-bottom: 0;
+  }
+  .instructor-dashboard-page > .workspace-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    grid-template-columns: minmax(0, 1.5fr) minmax(300px, .8fr);
+  }
+  .instructor-dashboard-page > .workspace-grid > .panel,
+  .instructor-dashboard-page > .workspace-grid > .instructor-side,
+  .instructor-dashboard-page > .workspace-grid > .instructor-side > .panel {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .instructor-dashboard-page .cohort-snapshot-list {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 5px;
+  }
+}
+
+/* Instructor roster rows open an in-place learner profile modal. */
+.roster-row-button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.roster-row-button:focus-visible { outline: 3px solid rgba(117,0,20,.25); outline-offset: 2px; }
+.student-quick-view { width: min(100%, 720px); }
+.student-quick-view-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 22px;
+}
+.student-quick-view-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 13px 14px;
+  border: 1px solid #EEE5E6;
+  border-radius: 11px;
+  background: #FFFAFA;
+}
+.student-quick-view-grid span { color: #817879; font-size: 10px; }
+.student-quick-view-grid strong { color: #262022; font-size: 13px; overflow-wrap: anywhere; }
+.student-quick-view-history { display: flex; flex-direction: column; gap: 9px; }
+.student-quick-view-history h3 { margin: 0 0 3px; color: #252022; font-size: 14px; }
+.student-quick-view-history .activity-item { padding: 11px 0; border-top: 1px solid #EEE5E6; }
+.student-quick-view-history .activity-item > div { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.student-quick-view-history .activity-item strong { overflow-wrap: anywhere; }
+.student-quick-view-history > p { margin: 0; color: #716B6B; font-size: 12px; }
+
+/* Research Admin user actions live in a compact floating dock at the bottom. */
+.user-actions-fab-wrap {
+  position: fixed;
+  right: clamp(20px, 3vw, 48px);
+  bottom: max(22px, env(safe-area-inset-bottom));
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+.user-actions-fab {
+  min-height: 50px;
+  padding: 0 20px;
+  border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(75,0,13,.24);
+}
+.user-actions-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: min(310px, calc(100vw - 36px));
+  padding: 9px;
+  border: 1px solid #E9DADD;
+  border-radius: 16px;
+  background: #FFFFFF;
+  box-shadow: 0 18px 50px rgba(35,16,19,.2);
+  animation: user-actions-menu-in .18s ease both;
+}
+.user-actions-menu button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: 0;
+  border-radius: 11px;
+  background: #FFFFFF;
+  color: #750014;
+  text-align: left;
+  cursor: pointer;
+}
+.user-actions-menu button:hover { background: #FFF4F5; }
+.user-actions-menu button > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.user-actions-menu button strong { color: #2A2022; font-size: 12px; }
+.user-actions-menu button small { color: #817879; font-size: 10px; }
+@keyframes user-actions-menu-in {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.user-form-modal { width: min(100%, 720px); }
+.user-form-modal .editor-form { gap: 17px; }
+.user-form-modal .field-label { min-width: 0; }
+.user-form-modal .field-label input,
+.user-form-modal .field-label select { width: 100%; margin-top: 7px; }
+.user-form-modal .admin-modal-actions { margin-top: 4px; }
+.discard-confirm-scrim { z-index: 3200; }
+.discard-confirm-scrim .confirm-modal { border: 1px solid #F0DDDF; }
+
+/* Admin module edit buttons are aligned and visually calm, not oversized. */
+.admin-module-row { gap: 18px; }
+.admin-module-row > .module-edit-button {
+  flex: 0 0 auto;
+  min-width: 112px;
+  min-height: 38px;
+  justify-content: center;
+  border: 1px solid #E5D6D9;
+  border-radius: 9px;
+  background: #FFF7F8;
+  color: #750014;
+  font-size: 11px;
+  font-weight: 700;
+}
+.admin-module-row > .module-edit-button:hover:not(:disabled) {
+  border-color: #C997A0;
+  background: #F8ECEE;
+}
+
+/* Floating admin actions: show only the red action button, no white outer tray. */
+.page-header-action-floating {
+  top: 88px;
+  right: clamp(22px, 3.15vw, 50px);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.page-header-action-floating .btn,
+.page-header-action-floating > a {
+  min-height: 43px;
+  padding: 0 17px;
+  border-radius: 11px;
+  background: #750014;
+  border: 1px solid #750014;
+  color: #FFFFFF;
+  box-shadow: 0 8px 20px rgba(75,0,13,.18);
+}
+.page-header-action-floating .btn:hover:not(:disabled),
+.page-header-action-floating > a:hover {
+  background: #8C1028;
+  border-color: #8C1028;
+}
+.role-admin .page-content > .page-header.has-floating-action {
+  padding-right: 300px !important;
+}
+
+@media (max-width: 900px) {
+  .role-tutor .tutor-sessions-header .page-heading { padding-right: 0; }
+  .role-tutor .tutor-sessions-header .page-header-action-floating { top: 88px; }
+  .student-quick-view-grid { gap: 9px; }
+}
+@media (max-width: 760px) {
+  .page-back-row { margin-bottom: 9px; }
+  .page-header-action-floating { position: static; }
+  .role-admin .page-content > .page-header.has-floating-action { padding-right: 0 !important; }
+  .user-actions-fab-wrap { right: 16px; bottom: max(16px, env(safe-area-inset-bottom)); }
+  .user-actions-fab { min-height: 47px; }
+  .admin-module-row { align-items: flex-start; flex-wrap: wrap; }
+  .admin-module-row > .module-edit-button { margin-left: auto; }
+  .session-detail-dialog .session-detail-fields,
+  .student-quick-view-grid { grid-template-columns: minmax(0, 1fr); }
+  .role-admin .page-content > .page-header.has-floating-action { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-back-link,
+  .user-actions-menu { animation: none !important; transition: none !important; }
+}
+
+
+/* Final layout tuning for role-specific screens. */
+.role-tutor .tutor-sessions-header .page-header-action-floating {
+  right: 26px;
+}
+.sample-report-banner {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.sample-report-banner > span {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.sample-report-banner > div {
+  min-width: 0;
+}
+.sample-report-banner .status-pill {
+  justify-self: end;
+  flex: none;
+  max-width: 100%;
+  white-space: nowrap;
+}
+@media (min-width: 1100px) and (min-height: 720px) {
+  .instructor-dashboard-page > .workspace-grid {
+    align-items: stretch;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .instructor-dashboard-page > .workspace-grid > .panel,
+  .instructor-dashboard-page > .workspace-grid > .instructor-side {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+  .instructor-dashboard-page > .workspace-grid > .instructor-side > .panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+  }
+  .instructor-dashboard-page .cohort-snapshot-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: none;
+    overflow-y: auto;
+  }
+}
+@media (max-width: 640px) {
+  .sample-report-banner {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .sample-report-banner .status-pill {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
