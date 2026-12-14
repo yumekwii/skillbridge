@@ -5,6 +5,9 @@ import App from './App'
 import { AppProvider } from './context/AppContext'
 import './styles.css'
 import './styles/design-system.css'
+import { initializeTabLoadingIndicator } from './lib/tabLoading'
+
+initializeTabLoadingIndicator()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
