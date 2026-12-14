@@ -2,126 +2,140 @@ type RequestStateDetail = {
   activeCount?: number
 }
 
-const BRAND_COLOR = '#750014'
-const TRACK_COLOR = '#E8DADD'
-const LOADING_TITLE = 'Loading… | SkillBridge'
-
 /**
- * Mirrors the browser tab's native loading affordance for SPA/API work.
- * Browsers own their native tab spinner, so this animates the SkillBridge
- * favicon while the app's shared API request tracker reports active requests.
+ * Triggers Chrome's native tab loading indicator during SPA/API activity by
+ * navigating a tiny, off-screen, same-origin iframe. No in-page bar, custom
+ * animated favicon, or document-title change is used.
+ *
+ * The browser controls the native throbber. Other browsers may display it
+ * differently or ignore subframe loads.
  */
 export function initializeTabLoadingIndicator() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return
 
-  const existing = document.querySelector<HTMLLinkElement>('link[data-skillbridge-tab-icon]')
-  const favicon = existing ?? document.createElement('link')
-  if (!existing) {
+  const existingIcon = document.querySelector<HTMLLinkElement>('link[data-skillbridge-static-icon]')
+  const favicon = existingIcon ?? document.createElement('link')
+  if (!existingIcon) {
     favicon.rel = 'icon'
     favicon.type = 'image/png'
-    favicon.setAttribute('data-skillbridge-tab-icon', 'true')
+    favicon.setAttribute('data-skillbridge-static-icon', 'true')
     document.head.appendChild(favicon)
   }
 
+  // Keep the normal SkillBridge favicon static. Chrome will temporarily show
+  // its own native tab throbber while the hidden iframe is navigating.
   const canvas = document.createElement('canvas')
   canvas.width = 32
   canvas.height = 32
   const context = canvas.getContext('2d')
-  if (!context) return
-
-  const originalTitle = document.title || 'SkillBridge'
-  let activeRequestCount = 0
-  let startTimer: number | undefined
-  let animationFrame = 0
-  let lastFrameAt = 0
-  let angle = -Math.PI / 2
-  let isAnimating = false
-
-  const publishCanvasIcon = () => {
-    favicon.href = canvas.toDataURL('image/png')
-  }
-
-  const drawBrandIcon = () => {
-    context.clearRect(0, 0, 32, 32)
-    context.strokeStyle = BRAND_COLOR
-    context.fillStyle = BRAND_COLOR
+  if (context) {
+    context.strokeStyle = '#750014'
+    context.fillStyle = '#750014'
     context.lineWidth = 2.7
     context.lineCap = 'round'
     context.lineJoin = 'round'
-
     context.beginPath()
     context.moveTo(4.5, 22.5)
     context.lineTo(11.5, 15.5)
     context.lineTo(18, 21.5)
     context.lineTo(28, 10.5)
     context.stroke()
-
     context.beginPath()
     context.moveTo(21.5, 10.5)
     context.lineTo(28, 10.5)
     context.lineTo(28, 17)
     context.stroke()
-
     context.beginPath()
     context.moveTo(4.5, 27)
     context.lineTo(28, 27)
     context.stroke()
-
     for (const [x, y] of [[4.5, 22.5], [11.5, 15.5], [18, 21.5], [28, 10.5]]) {
       context.beginPath()
       context.arc(x, y, 1.7, 0, Math.PI * 2)
       context.fill()
     }
-
-    publishCanvasIcon()
+    favicon.href = canvas.toDataURL('image/png')
   }
 
-  const drawLoadingFrame = (timestamp: number) => {
-    if (!isAnimating) return
-    animationFrame = window.requestAnimationFrame(drawLoadingFrame)
-    if (timestamp - lastFrameAt < 75) return
-    lastFrameAt = timestamp
-    angle = (angle + 0.28) % (Math.PI * 2)
+  let activeRequestCount = 0
+  let startTimer: number | undefined
+  let activityFrame: HTMLIFrameElement | null = null
+  let frameNavigationPending = false
+  let navigationSequence = 0
 
-    context.clearRect(0, 0, 32, 32)
-    context.lineWidth = 3
-    context.lineCap = 'round'
-    context.strokeStyle = TRACK_COLOR
-    context.beginPath()
-    context.arc(16, 16, 11.2, 0, Math.PI * 2)
-    context.stroke()
+  const makeActivityUrl = () =>
+    `/api/tab-activity?cycle=${Date.now()}-${++navigationSequence}`
 
-    context.strokeStyle = BRAND_COLOR
-    context.beginPath()
-    context.arc(16, 16, 11.2, angle, angle + Math.PI * 1.35)
-    context.stroke()
-
-    context.fillStyle = BRAND_COLOR
-    context.beginPath()
-    context.arc(16, 16, 2, 0, Math.PI * 2)
-    context.fill()
-    publishCanvasIcon()
-  }
-
-  const startAnimation = () => {
-    if (isAnimating || activeRequestCount <= 0) return
-    isAnimating = true
-    document.title = LOADING_TITLE
-    lastFrameAt = 0
-    animationFrame = window.requestAnimationFrame(drawLoadingFrame)
-  }
-
-  const stopAnimation = () => {
+  const stopFrame = () => {
     if (startTimer !== undefined) {
       window.clearTimeout(startTimer)
       startTimer = undefined
     }
-    if (isAnimating) {
-      isAnimating = false
-      window.cancelAnimationFrame(animationFrame)
+
+    const frame = activityFrame
+    activityFrame = null
+    frameNavigationPending = false
+    if (frame) {
+      frame.onload = null
+      frame.src = 'about:blank'
+      frame.remove()
     }
-    document.title = originalTitle
-    drawBrandIcon()
+  }
+
+  const navigateFrame = () => {
+    if (activeRequestCount <= 0) {
+      stopFrame()
+      return
+    }
+
+    if (!activityFrame) {
+      const frame = document.createElement('iframe')
+      frame.setAttribute('aria-hidden', 'true')
+      frame.tabIndex = -1
+      frame.title = ''
+      frame.style.cssText = [
+        'position:fixed',
+        'left:-2px',
+        'top:-2px',
+        'width:1px',
+        'height:1px',
+        'border:0',
+        'opacity:0',
+        'pointer-events:none',
+      ].join(';')
+
+      frame.onload = () => {
+        frameNavigationPending = false
+        if (activityFrame !== frame) return
+
+        // Only renew after our own endpoint returns its expected document.
+        // A blocked/rate-limited request must not create a rapid navigation loop.
+        const isActivityDocument = frame.contentDocument?.documentElement
+          ?.getAttribute('data-skillbridge-tab-activity') === 'ready'
+        if (!isActivityDocument) {
+          stopFrame()
+          return
+        }
+
+        if (activeRequestCount > 0) {
+          // Keep the browser-native tab throbber active for requests lasting
+          // longer than the server's bounded activity response window.
+          navigateFrame()
+        } else {
+          stopFrame()
+        }
+      }
+
+      activityFrame = frame
+      frameNavigationPending = true
+      frame.src = makeActivityUrl()
+      document.body.appendChild(frame)
+      return
+    }
+
+    if (frameNavigationPending) return
+    frameNavigationPending = true
+    activityFrame.src = makeActivityUrl()
   }
 
   const handleRequestState = (event: Event) => {
@@ -129,19 +143,18 @@ export function initializeTabLoadingIndicator() {
     activeRequestCount = Math.max(0, Number(detail?.activeCount) || 0)
 
     if (activeRequestCount > 0) {
-      if (!isAnimating && startTimer === undefined) {
-        // Avoid flashing the tab icon for very quick requests.
+      if (!activityFrame && startTimer === undefined) {
+        // Avoid triggering browser tab activity for very fast API requests.
         startTimer = window.setTimeout(() => {
           startTimer = undefined
-          startAnimation()
+          navigateFrame()
         }, 100)
       }
       return
     }
 
-    stopAnimation()
+    stopFrame()
   }
 
-  drawBrandIcon()
   window.addEventListener('skillbridge:request-state', handleRequestState)
 }
