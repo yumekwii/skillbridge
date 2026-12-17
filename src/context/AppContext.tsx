@@ -52,6 +52,7 @@ interface AppContextValue {
   submitAssessment: (attemptId: string) => Promise<AssessmentAttempt>
   setLessonCompleted: (lessonId: string, completed: boolean) => Promise<void>
   createUser: (data: { name: string; email: string; role: string; password: string; studentNumber?: string; course?: string; yearLevel?: string }) => Promise<User>
+  updateAdminUser: (id: string, data: { name: string; email: string; studentNumber?: string; course?: string; yearLevel?: string }) => Promise<User>
   searchLearners: (query: string) => Promise<Pick<User, 'id' | 'name' | 'studentNumber' | 'course' | 'yearLevel' | 'initials'>[]>
   addLearnerToMyList: (studentId: string) => Promise<void>
   updateStudentNumber: (studentNumber: string) => Promise<void>
@@ -241,6 +242,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return result.user
   }, [])
 
+  const updateAdminUser = useCallback(async (id: string, data: { name: string; email: string; studentNumber?: string; course?: string; yearLevel?: string }) => {
+    const result = await apiRequest<{ user: User & { isActive?: boolean } }>(`/api/admin/users/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    })
+    setUsers((current) => current.map((item) => item.id === id ? result.user : item))
+    setUser((current) => current?.id === id ? result.user : current)
+    return result.user
+  }, [])
+
   const searchLearners = useCallback(async (query: string) => {
     const result = await apiRequest<{ students: Pick<User, 'id' | 'name' | 'studentNumber' | 'course' | 'yearLevel' | 'initials'>[] }>(`/api/learners/search?q=${encodeURIComponent(query)}`)
     return result.students
@@ -278,7 +289,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [loadBootstrap])
 
   const saveModules = useCallback(async (items: Module[]) => {
-    await apiRequest('/api/admin/modules', { method: 'PUT', body: JSON.stringify({ modules: items.map(({ id, number, title, description, color }) => ({ id, number, title, description, color })) }) })
+    await apiRequest('/api/admin/modules', { method: 'PUT', body: JSON.stringify({ modules: items.map(({ id, number, title, description, color, lessons }) => ({ id, number, title, description, color, lessons: lessons.map(({ id: lessonId, title: lessonTitle, duration, summary }) => ({ id: lessonId, title: lessonTitle, duration, summary })) })) }) })
     await loadBootstrap()
   }, [loadBootstrap])
 
@@ -304,11 +315,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     user, loading, apiError, modules, attempts, addAttempt, blueprints, setBlueprints,
     questions, setQuestions, resources, setResources, users, tutoringSessions, tutorAssignments,
     completedLessonIds, login, logout, refresh, startAssessment, getAttempt, saveResponses,
-    submitAssessment, setLessonCompleted, createUser, searchLearners, addLearnerToMyList, updateStudentNumber, setUserStatus, createTutorAssignment, createTutoringSession, updateTutoringSessionStatus, saveModules, saveSkills, changePassword, resetDemo,
+    submitAssessment, setLessonCompleted, createUser, updateAdminUser, searchLearners, addLearnerToMyList, updateStudentNumber, setUserStatus, createTutorAssignment, createTutoringSession, updateTutoringSessionStatus, saveModules, saveSkills, changePassword, resetDemo,
   }), [user, loading, apiError, modules, attempts, addAttempt, blueprints, setBlueprints,
     questions, setQuestions, resources, setResources, users, tutoringSessions, tutorAssignments,
     completedLessonIds, login, logout, refresh, startAssessment, getAttempt, saveResponses,
-    submitAssessment, setLessonCompleted, createUser, searchLearners, addLearnerToMyList, updateStudentNumber, setUserStatus, createTutorAssignment, createTutoringSession, updateTutoringSessionStatus, saveModules, saveSkills, changePassword, resetDemo])
+    submitAssessment, setLessonCompleted, createUser, updateAdminUser, searchLearners, addLearnerToMyList, updateStudentNumber, setUserStatus, createTutorAssignment, createTutoringSession, updateTutoringSessionStatus, saveModules, saveSkills, changePassword, resetDemo])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

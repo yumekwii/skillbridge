@@ -877,3 +877,312 @@ tbody tr:hover td { background: #FCFAF9; }
   .resource-create-form { padding: 16px !important; }
   table { min-width: 620px; }
 }
+
+
+/* Final heading refinement: remove header eyebrow labels and use a consistent bold hierarchy. */
+.page-heading > .eyebrow,
+.admin-modal-header .admin-modal-eyebrow,
+.login-hero-copy > .eyebrow,
+.login-panel > .login-overline {
+  display: none !important;
+}
+.page-heading h1 { margin-top: 0 !important; }
+.admin-modal-header h2 { margin-top: 0 !important; }
+.login-panel h2 { margin-top: 0 !important; }
+
+#root h1,
+#root h2,
+#root h3,
+#root h4,
+#root h5,
+#root h6 {
+  font-weight: 700 !important;
+}
+#root h1 em,
+#root h2 em,
+#root h3 em,
+#root h4 em,
+#root h5 em,
+#root h6 em {
+  font-weight: inherit !important;
+}
+
+/* =====================================================================
+   DECEMBER 2026 — spacing, select clearance, sessions and profile fixes
+   These rules are intentionally last so they win over legacy styles.
+   ===================================================================== */
+
+/* Lessons: inset the list and separate each lesson card from its panel edge. */
+.module-detail-main .lesson-list {
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 10px !important;
+  border: 1px solid var(--sb-line) !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+}
+.module-detail-main .lesson-row {
+  display: grid !important;
+  grid-template-columns: 40px minmax(0, 1fr) auto 22px;
+  align-items: center;
+  gap: 14px !important;
+  min-width: 0;
+  margin: 0 !important;
+  padding: 14px 15px !important;
+  border: 1px solid #ECE5E4 !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+}
+.module-detail-main .lesson-row:last-child { border-bottom: 1px solid #ECE5E4 !important; }
+.module-detail-main .lesson-row:hover { border-color: #D7C4C7 !important; background: #FCFAF9 !important; }
+.module-detail-main .lesson-index { display: grid; place-items: center; min-width: 34px; min-height: 34px; border-radius: 8px; background: #F5EFF0; color: var(--sb-brand); font-weight: 700; }
+.module-detail-main .lesson-info { display: flex; flex-direction: column; gap: 6px !important; min-width: 0; }
+.module-detail-main .lesson-info strong { line-height: 1.4; }
+.module-detail-main .lesson-info small { line-height: 1.55; }
+.module-detail-main .lesson-duration { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.module-detail-main .lesson-open { display: grid; place-items: center; }
+
+/* Native dropdowns: keep selected text away from the chevron and right edge. */
+select,
+.field-label select,
+.resource-toolbar select,
+.question-bank-toolbar select,
+.user-form-modal select,
+.session-scheduler-form select {
+  box-sizing: border-box !important;
+  padding-right: 46px !important;
+  margin-right: 4px !important;
+  max-width: calc(100% - 4px);
+  text-overflow: ellipsis;
+}
+.resource-toolbar select {
+  min-width: 190px;
+  padding-left: 14px !important;
+  padding-right: 46px !important;
+  margin-right: 5px !important;
+}
+.field-label select { width: calc(100% - 4px) !important; }
+
+/* Password & Security: natural height, no internal scroll, visible action. */
+.profile-page,
+.profile-page .profile-layout,
+.profile-page .password-security-panel {
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+.profile-page .password-security-panel {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 0 !important;
+  width: 100% !important;
+  margin-top: 16px !important;
+  padding: 0 !important;
+  border: 1px solid var(--sb-line) !important;
+  border-radius: 12px !important;
+  background: #FFFFFF !important;
+}
+.profile-page .password-security-heading-bar { flex: 0 0 auto !important; padding: 18px 20px !important; }
+.profile-page .password-security-form {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 18px 20px 20px !important;
+  overflow: visible !important;
+}
+.profile-page .password-security-fields {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: start !important;
+  gap: 16px !important;
+  min-width: 0 !important;
+  min-inline-size: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: visible !important;
+}
+.profile-page .password-security-fields .field-label { display: flex !important; flex-direction: column !important; gap: 8px !important; min-width: 0 !important; margin: 0 !important; }
+.profile-page .password-security-input { display: block !important; width: 100% !important; min-width: 0 !important; min-height: 46px !important; }
+.profile-page .password-security-message { grid-column: 1 / -1; margin: 0 !important; }
+.profile-page .password-security-footer {
+  display: flex !important;
+  visibility: visible !important;
+  position: static !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+  min-height: 52px !important;
+  margin: 0 !important;
+  padding: 14px 0 0 !important;
+  border-top: 1px solid var(--sb-line) !important;
+  background: #FFFFFF !important;
+}
+.profile-page .password-security-footer .btn { display: inline-flex !important; visibility: visible !important; min-width: 158px !important; min-height: 42px !important; }
+
+/* Assessment side map: narrower desktop column; keep answer navigation usable. */
+@media (min-width: 901px) {
+  .app-shell.assessment-mode .take-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 248px) !important;
+    gap: clamp(14px, 1.5vw, 20px) !important;
+  }
+  .app-shell.assessment-mode .question-side { width: 100%; min-width: 0; }
+  .app-shell.assessment-mode .question-side > .panel { padding: 14px !important; gap: 11px !important; }
+  .app-shell.assessment-mode .question-map-item { gap: 8px !important; min-height: 39px !important; padding: 6px 8px !important; }
+  .app-shell.assessment-mode .question-map-index { flex-basis: 28px; width: 28px; height: 28px; }
+}
+@media (min-width: 901px) and (max-width: 1120px) {
+  .app-shell.assessment-mode .take-layout { grid-template-columns: minmax(0, 1fr) 226px !important; }
+  .app-shell.assessment-mode .question-map-copy small { font-size: 10px !important; }
+}
+
+/* Submit confirmation stays centered in the viewport at every screen size. */
+.assessment-submit-scrim {
+  position: fixed !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 20px !important;
+  overflow-y: auto !important;
+  z-index: 5000 !important;
+}
+.assessment-submit-scrim .confirm-modal {
+  position: relative !important;
+  inset: auto !important;
+  width: min(100%, 480px) !important;
+  max-width: 480px !important;
+  max-height: calc(100dvh - 40px) !important;
+  margin: auto !important;
+  overflow-y: auto !important;
+}
+.assessment-submit-scrim .modal-actions { justify-content: center !important; gap: 12px !important; }
+
+/* Tutor sessions: use stable columns so names, status and actions never collide. */
+.session-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 10px !important;
+  overflow: visible !important;
+  border: 1px solid var(--sb-line) !important;
+  border-radius: 12px !important;
+  background: #FDFCFC !important;
+}
+.session-list > .session-row {
+  display: grid !important;
+  grid-template-columns: 48px minmax(0, 1fr) auto max-content;
+  align-items: center !important;
+  gap: 14px !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 14px !important;
+  border: 1px solid #EAE2E2 !important;
+  border-radius: 10px !important;
+  background: #FFFFFF !important;
+}
+.session-list > .session-row:last-child { border-bottom: 1px solid #EAE2E2 !important; }
+.session-list > .session-row .session-info { min-width: 0 !important; }
+.session-list > .session-row .session-info > strong,
+.session-list > .session-row .session-info > span,
+.session-list > .session-row .session-info > small,
+.session-list > .session-row .session-info p { overflow-wrap: anywhere; }
+.session-list > .session-row > .status-pill { justify-self: end; margin: 0 !important; }
+.session-list > .session-row > .session-view-button { justify-self: end; align-self: center; flex: 0 0 auto; min-height: 38px; margin: 0 !important; padding: 9px 11px !important; border: 1px solid var(--sb-line) !important; border-radius: 8px; background: #FFFFFF; white-space: nowrap; }
+.session-list > .session-row > .session-view-button:hover { background: #F8F4F3; }
+.session-detail-actions,
+.role-tutor .session-detail-actions,
+.role-tutor .student-detail-top + .stat-grid + .workspace-grid .session-detail-actions,
+.role-tutor .tutor-session-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-top: 16px !important;
+}
+.role-tutor .session-detail-actions .btn,
+.role-tutor .tutor-session-actions .btn { flex: 0 0 auto; margin: 0 !important; }
+
+/* Admin and workspace lists: breathing room above and below every row. */
+.user-admin-list,
+.admin-resource-list,
+.admin-module-list,
+.question-admin-list,
+.roster-list,
+.cohort-priority-list,
+.priority-full-list,
+.configured-assessment-list,
+.blueprint-mini-list,
+.admin-workflow,
+.session-list {
+  box-sizing: border-box;
+  margin-block: 16px 20px !important;
+  padding-block: 10px !important;
+}
+.user-admin-list,
+.admin-resource-list,
+.admin-module-list,
+.question-admin-list,
+.roster-list,
+.cohort-priority-list,
+.priority-full-list,
+.configured-assessment-list,
+.blueprint-mini-list {
+  gap: 9px !important;
+}
+.user-admin-list > *,
+.admin-resource-list > *,
+.admin-module-list > *,
+.question-admin-list > *,
+.roster-list > *,
+.cohort-priority-list > *,
+.priority-full-list > *,
+.configured-assessment-list > *,
+.blueprint-mini-list > * { min-width: 0; }
+.user-admin-list .user-admin-row,
+.admin-resource-list .admin-resource-row,
+.admin-module-list .admin-module-row,
+.roster-list .roster-row,
+.cohort-priority-list .cohort-priority-row,
+.priority-full-list .priority-full-row { margin-block: 2px !important; }
+.admin-workflow { gap: 12px !important; padding-block: 10px !important; }
+.admin-workflow > a { margin: 0 !important; }
+
+/* Consistent breathing room around adjacent tutor buttons and controls. */
+.role-tutor .btn + .btn,
+.role-tutor .session-detail-actions .btn + .btn,
+.role-tutor .panel .btn + .btn { margin-left: 0 !important; }
+.role-tutor .session-detail-actions .btn { min-height: 42px; padding-inline: 15px !important; }
+
+@media (max-width: 760px) {
+  .module-detail-main .lesson-list { padding: 8px !important; gap: 9px !important; }
+  .module-detail-main .lesson-row { grid-template-columns: 34px minmax(0, 1fr) 20px; gap: 10px !important; padding: 12px !important; }
+  .module-detail-main .lesson-duration { grid-column: 2; grid-row: 2; }
+  .module-detail-main .lesson-open { grid-column: 3; grid-row: 1 / span 2; }
+  .resource-toolbar select { flex: 1 1 100%; width: 100%; max-width: calc(100% - 4px); }
+  .profile-page .password-security-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .session-list > .session-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start !important;
+    gap: 10px 12px !important;
+    padding: 13px !important;
+  }
+  .session-list > .session-row > .session-date { grid-column: 1; grid-row: 1 / span 3; }
+  .session-list > .session-row > .session-info { grid-column: 2; grid-row: 1; }
+  .session-list > .session-row > .status-pill { grid-column: 2; grid-row: 2; justify-self: start; }
+  .session-list > .session-row > .session-view-button { grid-column: 2; grid-row: 3; justify-self: start; }
+}
+@media (max-width: 560px) {
+  .profile-page .password-security-fields { grid-template-columns: minmax(0, 1fr) !important; }
+  .profile-page .password-security-footer { justify-content: stretch !important; }
+  .profile-page .password-security-footer .btn { width: 100% !important; }
+  .session-list { padding: 8px !important; }
+}

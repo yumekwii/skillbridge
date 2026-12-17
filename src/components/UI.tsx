@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, CheckCircle2, ChevronLeft, CircleHelp, FileText, LoaderCircle, type LucideIcon } from 'lucide-react'
 
-export function PageHeader({ eyebrow, title, description, action, className = '', floatingAction = false }: { eyebrow?: string; title: string; description?: string; action?: ReactNode; className?: string; floatingAction?: boolean }) {
-  return <div className={`page-header ${className} ${floatingAction ? 'has-floating-action' : ''}`.trim()}><div className="page-heading">{eyebrow && <div className="eyebrow"><span className="eyebrow-marker" />{eyebrow}</div>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className={`page-header-action${floatingAction ? ' page-header-action-floating' : ''}`}>{action}</div>}</div>
+export function PageHeader({ title, description, action, className = '', floatingAction = false }: { eyebrow?: string; title: string; description?: string; action?: ReactNode; className?: string; floatingAction?: boolean }) {
+  return <div className={`page-header ${className} ${floatingAction ? 'has-floating-action' : ''}`.trim()}><div className="page-heading"><h1>{title}</h1>{description && <p>{description}</p>}</div>{action && <div className={`page-header-action${floatingAction ? ' page-header-action-floating' : ''}`}>{action}</div>}</div>
 }
 
 export function BackLink({ to, label }: { to: string; label: string }) {

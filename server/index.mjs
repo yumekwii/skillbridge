@@ -11,6 +11,7 @@ import { z, ZodError } from 'zod'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildAttemptVisibilityFilter, calculateErrorRate, isAttemptEligible, isNumericalAnswerCorrect, isValidStudentNumber, mergeSort, selectStratifiedQuestions } from './domain.mjs'
+import { evaluateLoginLimits, hashLoginIdentifier, isValidLoginDeviceToken, LOGIN_LIMIT_POLICY } from './login-rate-limit.mjs'
 
 const prisma = new PrismaClient({
   datasources: {
@@ -22,6 +23,8 @@ app.set('trust proxy', 1)
 const PORT = Number(process.env.PORT || 4000)
 const IS_PROD = process.env.NODE_ENV === 'production'
 const SESSION_COOKIE = 'skillbridge_session'
+const LOGIN_DEVICE_COOKIE = 'skillbridge_device'
+const LOGIN_DEVICE_COOKIE_MAX_AGE = 365 * 24 * 60 * 60 * 1000
 const SESSION_DAYS = 7
 const APP_TIME_ZONE = process.env.APP_TIME_ZONE || 'Asia/Manila'
 const applicationDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
@@ -121,7 +124,6 @@ const admin = [requireAuth, requireRoles('ADMIN')]
 const staff = [requireAuth, requireRoles('ADMIN', 'INSTRUCTOR')]
 const tutoringStaff = [requireAuth, requireRoles('ADMIN', 'TUTOR')]
 
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many sign-in attempts. Please try again later.' } })
 const registerLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many registration attempts. Please try again later.' } })
 const allowedStudentCourses = ['BSEntrep', 'BSIT', 'BSCS', 'BSHM', 'BSTM', 'BSOA', 'BECEd', 'BTLEd-ICT']
 const gmailSchema = z.string().trim().email().max(254).refine((value) => value.toLowerCase().endsWith('@gmail.com'), 'Use a Gmail address ending in @gmail.com.')
@@ -167,15 +169,113 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
   res.status(201).json({ message: 'Your SkillBridge student account has been created. Signing you in now.', user: publicUser(user) })
 })
 
+// Failed login counters are stored in PostgreSQL so they are shared across Vercel instances.
+// Only SHA-256 hashes of account identifiers and browser-device tokens are persisted.
+// The HttpOnly device cookie is a stable browser-profile identifier, not a hardware fingerprint.
+let lastLoginLimitCleanupAt = 0
+const DUMMY_LOGIN_PASSWORD_HASH = bcrypt.hash('skillbridge-unknown-account-check', 12)
+const LOGIN_LIMIT_MESSAGE = 'Too many sign-in attempts. For your security, please wait a few minutes before trying again.'
+
+function getOrCreateLoginDeviceToken(req, res) {
+  const existingToken = req.cookies?.[LOGIN_DEVICE_COOKIE]
+  if (isValidLoginDeviceToken(existingToken)) return existingToken
+
+  const token = randomBytes(32).toString('base64url')
+  res.cookie(LOGIN_DEVICE_COOKIE, token, {
+    httpOnly: true,
+    secure: IS_PROD,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: LOGIN_DEVICE_COOKIE_MAX_AGE,
+  })
+  return token
+}
+
+async function readLoginFailureCounter(scope, keyHash, now) {
+  const rows = await prisma.$queryRaw`
+    SELECT "count", "expiresAt"
+    FROM "LoginAttemptLimit"
+    WHERE "scope" = ${scope} AND "keyHash" = ${keyHash} AND "expiresAt" > ${now}
+    LIMIT 1
+  `
+  return rows[0] ?? null
+}
+
+async function recordLoginFailure(scope, keyHash, now) {
+  const expiresAt = new Date(now.getTime() + LOGIN_LIMIT_POLICY.windowMs)
+  const rows = await prisma.$queryRaw`
+    INSERT INTO "LoginAttemptLimit"
+      ("scope", "keyHash", "count", "windowStartedAt", "expiresAt")
+    VALUES (${scope}, ${keyHash}, 1, ${now}, ${expiresAt})
+    ON CONFLICT ("scope", "keyHash") DO UPDATE SET
+      "count" = CASE
+        WHEN "LoginAttemptLimit"."expiresAt" <= ${now} THEN 1
+        ELSE "LoginAttemptLimit"."count" + 1
+      END,
+      "windowStartedAt" = CASE
+        WHEN "LoginAttemptLimit"."expiresAt" <= ${now} THEN ${now}
+        ELSE "LoginAttemptLimit"."windowStartedAt"
+      END,
+      "expiresAt" = CASE
+        WHEN "LoginAttemptLimit"."expiresAt" <= ${now} THEN ${expiresAt}
+        ELSE "LoginAttemptLimit"."expiresAt"
+      END
+    RETURNING "count", "expiresAt"
+  `
+  return rows[0]
+}
+
+async function clearLoginFailureCounter(scope, keyHash) {
+  await prisma.$executeRaw`
+    DELETE FROM "LoginAttemptLimit" WHERE "scope" = ${scope} AND "keyHash" = ${keyHash}
+  `
+}
+
+async function cleanupExpiredLoginCounters(now) {
+  const currentTime = now.getTime()
+  if (currentTime - lastLoginLimitCleanupAt < 5 * 60 * 1000) return
+  lastLoginLimitCleanupAt = currentTime
+  await prisma.loginAttemptLimit.deleteMany({ where: { expiresAt: { lt: now } } }).catch(() => {})
+}
+
+function sendLoginRateLimitResponse(res, limitState) {
+  res.setHeader('Retry-After', String(limitState.retryAfterSeconds))
+  return res.status(429).json({ error: LOGIN_LIMIT_MESSAGE })
+}
+
 // Authentication: opaque random session tokens are stored only as SHA-256 hashes in PostgreSQL.
-app.post('/api/auth/login', loginLimiter, async (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const parsed = z.object({ email: z.string().email().max(254), password: z.string().min(1).max(200) }).safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Enter a valid email address and password.' })
+
   const email = parsed.data.email.trim().toLowerCase()
+  const now = new Date()
+  const accountKeyHash = hashLoginIdentifier('account', email)
+  const deviceToken = getOrCreateLoginDeviceToken(req, res)
+  const deviceKeyHash = hashLoginIdentifier('device', deviceToken)
+
+  await cleanupExpiredLoginCounters(now)
+  const [accountCounter, deviceCounter] = await Promise.all([
+    readLoginFailureCounter('account', accountKeyHash, now),
+    readLoginFailureCounter('device', deviceKeyHash, now),
+  ])
+  const currentLimit = evaluateLoginLimits({ accountCounter, deviceCounter, now })
+  if (currentLimit.blocked) return sendLoginRateLimitResponse(res, currentLimit)
+
   const user = await prisma.user.findUnique({ where: { email } })
-  if (!user || !user.isActive || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+  const passwordHash = user?.passwordHash ?? await DUMMY_LOGIN_PASSWORD_HASH
+  const passwordMatches = await bcrypt.compare(parsed.data.password, passwordHash)
+  if (!user || !user.isActive || !passwordMatches) {
+    await Promise.all([
+      recordLoginFailure('account', accountKeyHash, now),
+      recordLoginFailure('device', deviceKeyHash, now),
+    ])
     return res.status(401).json({ error: 'The email address or password is incorrect.' })
   }
+
+  // A successful sign-in clears only this account's failures. Device failures remain
+  // aggregated across accounts in this browser profile until the device window expires.
+  await clearLoginFailureCounter('account', accountKeyHash)
   const token = randomBytes(32).toString('base64url')
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000)
   await prisma.authSession.create({ data: { tokenHash: hashToken(token), userId: user.id, expiresAt } })
@@ -608,6 +708,48 @@ app.post('/api/admin/users', ...admin, async (req, res) => {
   const user = await prisma.user.create({ data: { id: `usr-${randomBytes(12).toString('hex')}`, name: data.name.trim(), email, studentNumber, role: roleEnum[data.role], initials: data.name.split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase(), course: data.course, yearLevel: data.yearLevel, passwordHash: await bcrypt.hash(data.password, 12) } })
   res.status(201).json({ user: { ...publicUser(user), isActive: true } })
 })
+app.put('/api/admin/users/:id', ...admin, async (req, res) => {
+  const parsed = z.object({
+    name: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(254),
+    studentNumber: z.string().trim().max(40).nullable().optional(),
+    course: z.string().trim().max(120).nullable().optional(),
+    yearLevel: z.string().trim().max(80).nullable().optional(),
+  }).safeParse(req.body)
+  if (!parsed.success) return res.status(400).json({ error: 'Provide a valid name, email, and student information.' })
+
+  const existing = await prisma.user.findUnique({ where: { id: req.params.id } })
+  if (!existing) return res.status(404).json({ error: 'The selected account could not be found.' })
+
+  const data = parsed.data
+  const email = data.email.toLowerCase()
+  const studentNumber = data.studentNumber?.trim().toUpperCase() || null
+  const course = data.course?.trim() || null
+  const yearLevel = data.yearLevel?.trim() || null
+
+  if (existing.role === 'STUDENT' && studentNumber && !isValidStudentNumber(studentNumber)) {
+    return res.status(400).json({ error: 'Student IDs must use the format PDM-YYYY-NNNN.' })
+  }
+  const emailOwner = await prisma.user.findUnique({ where: { email }, select: { id: true } })
+  if (emailOwner && emailOwner.id !== existing.id) return res.status(409).json({ error: 'That email address is already registered to another account.' })
+  if (studentNumber) {
+    const studentOwner = await prisma.user.findUnique({ where: { studentNumber }, select: { id: true } })
+    if (studentOwner && studentOwner.id !== existing.id) return res.status(409).json({ error: 'That student ID is already registered to another account.' })
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: existing.id },
+    data: {
+      name: data.name,
+      email,
+      studentNumber: existing.role === 'STUDENT' ? studentNumber : null,
+      course,
+      yearLevel,
+      initials: data.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(),
+    },
+  })
+  res.json({ user: { ...publicUser(updated), isActive: updated.isActive } })
+})
 app.patch('/api/admin/users/:id/status', ...admin, async (req, res) => {
   const parsed = z.object({ isActive: z.boolean() }).safeParse(req.body)
   if (!parsed.success) return res.status(400).json({ error: 'Invalid account status.' })
@@ -617,10 +759,31 @@ app.patch('/api/admin/users/:id/status', ...admin, async (req, res) => {
   res.json({ user: { ...publicUser(user), isActive: user.isActive } })
 })
 app.put('/api/admin/modules', ...admin, async (req, res) => {
-  const parsed = z.array(z.object({ id: z.string().min(1).max(80), number: z.number().int().min(1).max(10), title: z.string().min(3).max(180), description: z.string().max(2000), color: z.string().max(40) })).max(10).safeParse(req.body.modules)
+  const parsed = z.array(z.object({
+    id: z.string().min(1).max(80),
+    number: z.number().int().min(1).max(10),
+    title: z.string().min(3).max(180),
+    description: z.string().max(2000),
+    color: z.string().max(40),
+    lessons: z.array(z.object({
+      id: z.string().min(1).max(100),
+      title: z.string().trim().min(2).max(180),
+      duration: z.string().trim().min(1).max(40),
+      summary: z.string().max(2000),
+    })).max(40).optional().default([]),
+  })).max(10).safeParse(req.body.modules)
   if (!parsed.success) return res.status(400).json({ error: 'Module data is invalid.', details: parsed.error.flatten() })
   await prisma.$transaction(async (tx) => {
-    for (const item of parsed.data) await tx.mmwModule.upsert({ where: { id: item.id }, create: item, update: item })
+    for (const item of parsed.data) {
+      await tx.mmwModule.upsert({ where: { id: item.id }, create: { id: item.id, number: item.number, title: item.title, description: item.description, color: item.color }, update: { number: item.number, title: item.title, description: item.description, color: item.color } })
+      for (const lesson of item.lessons) {
+        await tx.lesson.upsert({
+          where: { id: lesson.id },
+          create: { ...lesson, moduleId: item.id },
+          update: { ...lesson, moduleId: item.id },
+        })
+      }
+    }
   })
   res.json({ saved: parsed.data.length })
 })

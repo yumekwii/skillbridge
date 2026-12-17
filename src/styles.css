@@ -8915,3 +8915,186 @@ body {
     justify-self: start;
   }
 }
+
+
+/* Consistent spacing and form actions across all role workspaces. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.panel-top { margin-bottom: 0 !important; }
+.panel > * { min-width: 0; }
+.editor-form,
+.resource-editor-form,
+.session-scheduler-form {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  min-width: 0;
+}
+.editor-form .field-label,
+.resource-editor-form .field-label,
+.session-scheduler-form .field-label,
+.user-form-modal .field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0 !important;
+}
+.editor-form .editor-grid,
+.editor-form .form-two-col,
+.resource-editor-form .form-two-col,
+.session-scheduler-form .form-two-col {
+  gap: 16px 18px;
+  min-width: 0;
+}
+.editor-form .admin-modal-actions,
+.editor-form .coverage-editor-actions,
+.resource-editor-form .admin-modal-actions,
+.session-scheduler-form .admin-modal-actions,
+.user-form-modal .admin-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  margin-top: 4px;
+}
+.admin-modal-actions .btn,
+.coverage-editor-actions .btn { min-width: 112px; min-height: 42px; }
+.admin-modal-close {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+}
+.admin-modal-header { align-items: flex-start; gap: 18px; }
+.user-form-modal .editor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+.user-form-modal .field-label input,
+.user-form-modal .field-label select,
+.resource-editor-form .field-label input,
+.resource-editor-form .field-label select,
+.resource-editor-form .field-label textarea,
+.session-scheduler-form .field-label input,
+.session-scheduler-form .field-label select,
+.session-scheduler-form .field-label textarea {
+  margin-top: 0;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 14px;
+}
+.resource-editor-form .field-label textarea,
+.session-scheduler-form .field-label textarea { min-height: 96px; }
+
+/* Research workflow rows have room between copy and actions. */
+.admin-workflow { gap: 16px; padding-top: 4px; }
+.admin-workflow a {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 14px;
+  min-height: 92px;
+  padding: 18px 17px;
+  border: 1px solid #EFE4E6;
+  border-radius: 11px;
+  background: #FFFFFF;
+}
+.admin-workflow a:first-child { border-top: 1px solid #EFE4E6; }
+.admin-workflow a > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.admin-workflow a strong { font-size: 14px !important; line-height: 1.45; }
+.admin-workflow a small { font-size: 12.5px !important; line-height: 1.6; }
+
+/* Editable lesson content inside the module editor. */
+.lesson-content-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #E9DFE1;
+  border-radius: 12px;
+  background: #FFFCFC;
+}
+.lesson-content-editor-heading { display: flex; flex-direction: column; gap: 5px; }
+.lesson-content-editor-heading strong { color: #292224; font-size: 14px; }
+.lesson-content-editor-heading span { color: #71676A; font-size: 12px; line-height: 1.5; }
+.lesson-content-editor-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 14px; padding-top: 16px; border-top: 1px solid #ECE3E5; }
+.lesson-content-editor-index { color: #750014; font-weight: 750; font-size: 13px; padding-top: 27px; }
+.lesson-content-editor-fields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(140px, .5fr); gap: 14px 16px; }
+.lesson-content-editor-fields .field-label { margin: 0; }
+.lesson-content-editor-fields .lesson-summary-field { grid-column: 1 / -1; }
+.lesson-content-editor-fields input,
+.lesson-content-editor-fields textarea { width: 100%; margin-top: 6px; }
+
+/* Resource editor uses the same bottom-right floating action position as User Actions. */
+.resource-actions-fab-wrap,
+.session-schedule-fab-wrap { right: clamp(20px, 3vw, 48px); bottom: max(22px, env(safe-area-inset-bottom)); }
+.admin-resource-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto !important; }
+.admin-resource-row { gap: 14px; }
+.admin-resource-row > div:not(.admin-resource-actions) { flex: 1 1 260px; min-width: 0; }
+.resource-editor-modal,
+.session-scheduler-modal { width: min(100%, 820px); }
+.resource-editor-form .field-label { margin: 0 !important; }
+
+/* Assessment content hierarchy: avoid repeating information already in the page header. */
+.question-meta-row-minimal { display: none; min-height: 30px; margin: 0 0 8px; justify-content: flex-end; }
+.question-meta-row-minimal .question-action-group { margin-left: auto; }
+.question-card-head { justify-content: flex-start; }
+.question-map-list { max-height: 220px; overflow-y: auto; padding-right: 5px; scrollbar-gutter: stable; }
+.question-map-item { gap: 10px; min-height: 42px; padding: 7px 9px; }
+.question-side .panel { gap: 13px; max-height: 455px; }
+.question-side .question-map-progress { margin: 0; }
+.question-editor-page-close { flex: 0 0 auto; margin: 0; }
+.editor-actions { justify-content: flex-end; gap: 12px; }
+.profile-side .editor-form > .btn { align-self: flex-end; min-width: 150px; }
+.session-detail-actions { justify-content: flex-end; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 1180px) {
+  .question-meta-row-minimal { display: flex; }
+  .app-shell.assessment-mode .question-side .question-map-list { max-height: 220px; }
+}
+
+/* Password security is one natural-height form, not a nested scrolling viewport. */
+.password-security-panel { height: auto; min-height: 0; max-height: none; overflow: visible !important; }
+.password-security-form { display: flex !important; flex-direction: column; gap: 18px; padding: 20px; }
+.password-security-scroll-area { height: auto !important; max-height: none !important; overflow: visible !important; }
+.password-security-fields { overflow: visible; }
+.password-security-footer { display: flex; justify-content: flex-end; gap: 12px; padding-top: 14px; border-top: 1px solid #F0E5E7; }
+.password-security-footer .btn { min-width: 150px; }
+
+/* Readable page headings and stable overview spacing. */
+.page-heading h1 { font-weight: 760 !important; font-size: clamp(28px, 3vw, 36px) !important; line-height: 1.18; }
+.page-heading p { margin-top: 9px; line-height: 1.65; }
+.page-header { margin-bottom: 22px; }
+.dashboard-page-header { margin-bottom: 26px !important; }
+.page-back-row { margin: 0 0 14px; }
+.lesson-row { gap: 16px; padding: 17px 16px; }
+.lesson-info { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.lesson-info small { line-height: 1.55; }
+.module-detail-main > .section-heading { margin-top: 26px; margin-bottom: 12px; }
+.module-detail-main .lesson-list,
+.module-detail-main .skill-list { display: flex; flex-direction: column; gap: 9px; }
+.module-detail-main .skill-detail-row { gap: 14px; padding: 14px; }
+
+@media (max-width: 720px) {
+  .user-form-modal .editor-grid,
+  .lesson-content-editor-fields { grid-template-columns: minmax(0, 1fr); }
+  .lesson-content-editor-fields .lesson-summary-field { grid-column: auto; }
+  .lesson-content-editor-row { grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+  .admin-resource-row { flex-wrap: wrap; }
+  .admin-resource-actions { width: 100%; justify-content: flex-end; }
+  .admin-modal-actions { flex-direction: row; }
+  .admin-modal-actions .btn { width: auto; }
+  .password-security-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .admin-modal-actions { flex-direction: column-reverse; align-items: stretch; }
+  .admin-modal-actions .btn { width: 100%; }
+  .password-security-footer { justify-content: stretch; }
+  .password-security-footer .btn { width: 100%; }
+  .admin-workflow a { grid-template-columns: 28px minmax(0, 1fr) 16px; gap: 10px; padding: 14px 12px; }
+}

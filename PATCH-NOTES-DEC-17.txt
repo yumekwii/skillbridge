@@ -1,0 +1,14 @@
+SkillBridge login protection change — 17 December 2026
+
+- Kept per-account protection: 5 failed credentials per 15 minutes.
+- Replaced IP-based aggregation with browser-device aggregation: 30 failed credentials per 15 minutes.
+- Device identity is a random server-issued HttpOnly cookie (`skillbridge_device`) with a one-year lifetime.
+- Changing Wi-Fi/IP does not change the browser-device identifier.
+- Different browser profiles, private windows, or cleared cookies receive a different device identifier. No invasive hardware fingerprinting is used.
+- PostgreSQL stores only a SHA-256 hash of the account identifier and browser-device token.
+- Reuses the existing `LoginAttemptLimit` table and migration; no new migration is needed if the previous security migration was applied.
+- No database seeds or user data are changed.
+
+Validation:
+- Unit tests cover account isolation, browser-device aggregation, independent devices, expiry, retry-after, cookie-token validation, and hashed identifiers.
+- Full production build should be run in the user's existing local project before GitHub push.

@@ -1,0 +1,34 @@
+SKILLBRIDGE UI + ADMIN WORKFLOW UPDATE
+
+Included changes
+- Added consistent panel, form, and section spacing; refined Research Workflow row separation.
+- Standardized form action alignment at the lower-right with consistent button gaps.
+- Added/retained X close controls across Admin, Resource, Skill, Module, Blueprint, Tutor Session, and Question Editor forms/dialogs.
+- Added Admin editing for account profile details (name, email, student ID, course, year level) with duplicate email/student ID validation.
+- Added Admin editing for learning resources.
+- Added Admin editing for module details and existing lesson titles, duration labels, and summaries.
+- Removed the duplicate Password and Security section from Admin Settings; it remains in Profile. Removed nested scrolling from that form.
+- Preserved module-specific navigation when students open assessment instructions from My Modules.
+- Replaced the Start Assessment arrow with a loading state while starting; submission confirmation uses loading feedback instead of an arrow.
+- Removed redundant question number, Mark for Review control, and repeated module/skill heading from the assessment-taking layout.
+- Reduced the Question Map panel/list height and kept progress inside the map.
+- Capitalized common page labels such as My Modules, My Students, Learning Resources, and Assessment History.
+- Adjusted lesson row spacing and form buttons in profile panels.
+
+Database
+- No Prisma schema changes and no database migration required.
+- Admin user updates use existing User columns.
+- Lesson updates use the existing Lesson model and IDs.
+
+Validation performed in the preparation environment
+- `node --check server/index.mjs`: passed.
+- `node --test tests/*.test.mjs`: 11 tests passed.
+- TypeScript/TSX syntax transpilation: 17 files, zero syntax diagnostics.
+- PostCSS stylesheet parse: passed.
+- Full Vite/TypeScript production build and browser visual QA were not run because project dependencies and browser runtime were not available in this preparation environment.
+
+Security and local setup
+- `.env`, `.env.local`, `.git`, `.vercel`, `node_modules`, and `dist` are not included.
+- Keep your existing local environment files and Git/Vercel project metadata.
+- Extract these project files into the existing SkillBridge project root, replacing matching source files.
+- Run `npm test` and `npm run build` locally before pushing to GitHub/main.

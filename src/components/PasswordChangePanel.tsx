@@ -49,8 +49,7 @@ export function PasswordChangePanel() {
       </span>
     </div>
     <form className="password-security-form" onSubmit={submit}>
-      <div className="password-security-scroll-area" role="region" aria-label="Password fields" tabIndex={0}>
-        <fieldset className="password-security-fields">
+      <fieldset className="password-security-fields">
           <label className="field-label">
             Current password
             <input className="password-security-input" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
@@ -65,8 +64,7 @@ export function PasswordChangePanel() {
           </label>
           {error && <div className="login-error password-security-message" role="alert">{error}</div>}
           {success && <div className="success-inline password-security-message" role="status"><LockKeyhole size={15} /> {success}</div>}
-        </fieldset>
-      </div>
+      </fieldset>
       <div className="password-security-footer">
         <Button type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update password'}</Button>
       </div>
